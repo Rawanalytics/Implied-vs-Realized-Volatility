@@ -1,0 +1,20 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+
+# Notebook noise
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# Working notes (personal to-dos, course tracking)
+notes/
+
+# Local files that are not part of this project
+*.bundle
+
+# Raw data snapshot: regenerate with src/data.py; checksums are in data/raw/SHA256SUMS
+data/raw/*.csv
