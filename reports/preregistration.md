@@ -82,3 +82,5 @@ Date: 2026-11-23. Repository commit: the first commit of this repository; its ha
 
 ## Amendments
 *Dated notes only.*
+
+- 2026-11-23: Freeze record. The protocol above was frozen at commit `5120e3a53700ae3404bbb92db8d6d6ea12fceea2`, the first commit of this repository. This note records the hash and changes nothing in the protocol.
