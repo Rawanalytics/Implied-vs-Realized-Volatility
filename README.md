@@ -16,7 +16,7 @@ between them carries tradable information.
 | VIX3M | Yahoo Finance | 2006– | Term-structure slope feature |
 | VVIX | Yahoo Finance | 2007– | Vol-of-vol feature |
 
-Reproduce the dataset with `python src/data.py`. The analysis uses a snapshot pulled on 2026-07-24; the files are not in the repository, and their SHA-256 checksums are in `data/raw/SHA256SUMS`.
+Reproduce the dataset with `python src/data.py`; the script never overwrites an existing snapshot (on a machine that already has one, a new pull goes to `data/pulls/<date>/`). The analysis uses a snapshot pulled on 2026-07-24; the files are not in the repository, and their SHA-256 checksums are in `data/raw/SHA256SUMS`.
 
 ## Project roadmap
 

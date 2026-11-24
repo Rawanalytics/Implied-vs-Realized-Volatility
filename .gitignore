@@ -18,3 +18,4 @@ notes/
 
 # Raw data snapshot: regenerate with src/data.py; checksums are in data/raw/SHA256SUMS
 data/raw/*.csv
+data/pulls/
