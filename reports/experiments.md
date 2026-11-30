@@ -21,4 +21,4 @@ Every identifiable model fit or search, including the ones dropped — kept so t
 | H2 | 03 (earlier draft) | Static ARIMA(6,1,7) forecast from the single origin 2022-11-18, scored on trailing `rv` | scoring dates 2022-11-21 → 2025-07-24; and → 2026-07-24 | deterministic | — | RMSE 14.7430 / MAE 14.1285 / MAPE 119.95%; through 2026-07-24: 14.9481 / 14.4107 / 125.41% | Retired 2026-09-06 | examined Aug–5 Sep 2026; exposed the evaluation and test sets |
 | H3 | 04 (earlier draft) | Static EGARCH simulation forecast from the single origin, scored on trailing `rv` | as H2 | `random_state` (does not seed the simulation) → not reproducible | — | 8.2533 / 6.6007 / 54.03% (train through 2022-11-18); 8.1485 / 6.5357 / 53.55% (train through 2022-11-16); through 2026-07-24: 7.7697 / 6.3603 / 54.95% | Retired 2026-09-06 | as H2 |
 
-Pending rows: every notebook 05 out-of-fold fit, including the ablation; the confirmatory runs on the evaluation set (06); the test-set assessment (08).
+Pending rows: every notebook 05 out-of-fold fit, including the ablation and the purged k-fold sensitivity refits; the confirmatory runs on the evaluation set (06); the test-set assessment (08).
