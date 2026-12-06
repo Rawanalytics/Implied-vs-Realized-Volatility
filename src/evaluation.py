@@ -10,6 +10,9 @@ Conventions: `rv` and every forecast are annualized volatilities in vol points
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
+from sklearn.base import clone
+from statsmodels.stats.multitest import multipletests
 
 # ------------------------------------------------------------ evaluation windows
 # Fixed in reports/preregistration.md (2026-09-05). Dates refer to forecast origins.
@@ -25,6 +28,7 @@ TRAIN_END = "2022-11-18"    # last date of the training set (notebooks 01-05)
 EVAL_START = "2022-11-21"   # first forecast origin of the evaluation set (notebook 06)
 EVAL_END = "2025-06-24"     # last evaluation origin whose 21-day label ends before the test set; 2025-06-25..2025-07-24 is a one-horizon gap in neither set
 TEST_START = "2025-07-25"   # first forecast origin of the test set (notebook 08) - touched once
+EVAL_LABEL_END = "2025-07-24"  # last date notebook 06 may load: the label of the last evaluation origin ends here, so no data from the test set is read
 FORECAST_FLOOR = 1.0        # vol points; qlike() raises any forecast below this to it (a zero or negative forecast has no QLIKE). Far below the lowest training-set rv (3.47), so it never binds on the benchmarks
 
 
@@ -68,12 +72,75 @@ def oof_predictions(model, X, y, cv):
     """Out-of-fold predictions for a chronological cross-validation.
 
     For each (train_idx, val_idx) split from `cv` — a TimeSeriesSplit with a gap
-    of HORIZON rows, so overlapping labels can't leak — fit `model` on the
-    training rows and predict the validation rows. Returns one Series indexed by
-    the validation dates, so every model evaluated with the same `cv` is scored
-    on identical rows. Rows before the first validation fold get no prediction.
+    of HORIZON rows, or a PurgedKFold, so overlapping labels can't leak — fit
+    `model` on the training rows and predict the validation rows. Returns one
+    Series indexed by the validation dates, so every model evaluated with the same
+    `cv` is scored on identical rows. With a TimeSeriesSplit, rows before the
+    first validation fold get no prediction. `X` is a DataFrame and `y` a Series
+    on the same dates; `model` may be a pipeline or a GridSearchCV, which is then
+    re-fit (and re-tuned) inside every fold.
     """
-    raise NotImplementedError  # written with notebook 05
+    pieces = []
+    for train_idx, val_idx in cv.split(X):
+        fitted = clone(model).fit(X.iloc[train_idx], y.iloc[train_idx])  # fresh copy: no state carried between folds
+        preds = fitted.predict(X.iloc[val_idx])
+        pieces.append(pd.Series(preds, index=X.index[val_idx]))          # keep the validation dates
+    return pd.concat(pieces)
+
+
+class PurgedKFold:
+    """Purged k-fold (Lopez de Prado, 2018, ch. 7) - the robustness check registered in
+    reports/preregistration.md (Amendments, 2026-11-29). Never used for model selection.
+
+    `n_splits` contiguous blocks of rows, each validated once; the model trains on the
+    other blocks, before and after it. Rows are assumed to be in time order. For
+    each validation block, two kinds of training rows are removed:
+      purge   - the `horizon` rows just before the block (their labels run into it)
+      embargo - the `embargo` rows just after the block (their features use returns from inside it)
+    Same interface as the sklearn splitters, so `oof_predictions` accepts it.
+    """
+
+    def __init__(self, n_splits=5, horizon=HORIZON, embargo=63):
+        self.n_splits = n_splits
+        self.horizon = horizon
+        self.embargo = embargo  # 63 = the longest feature window in notebook 05
+
+    def get_n_splits(self, X=None, y=None, groups=None):
+        return self.n_splits
+
+    def split(self, X, y=None, groups=None):
+        """Yield (train_idx, val_idx) as arrays of row positions, one pair per block."""
+        rows = np.arange(len(X))
+        for block in np.array_split(rows, self.n_splits):  # contiguous, near-equal blocks in time order
+            start, end = block[0], block[-1]
+            # keep rows that end their label before the block (purge) or start past the embargo after it
+            keep = (rows < start - self.horizon) | (rows > end + self.embargo)
+            yield rows[keep], block
+
+
+def check_purged_split(cv, X, horizon=HORIZON, embargo=63):
+    """Assert the leakage rules of a purged k-fold on `X` (rows in time order).
+
+    Per fold: train and validation rows are disjoint; the validation block is
+    contiguous; every training row before the block has its label (row + horizon)
+    end before the block starts; every training row after the block starts more than
+    `embargo` rows past its end. Across folds, every row is validated exactly once.
+    Raises AssertionError on a violation; returns the number of folds checked.
+    """
+    n = len(X)
+    validated = []
+    for k, (train, val) in enumerate(cv.split(X)):
+        train, val = np.asarray(train), np.asarray(val)
+        start, end = val.min(), val.max()
+        assert len(np.intersect1d(train, val)) == 0, f"fold {k}: train and validation rows overlap"
+        assert np.array_equal(np.sort(val), np.arange(start, end + 1)), f"fold {k}: validation block is not contiguous"
+        before, after = train[train < start], train[train > end]
+        assert (before + horizon < start).all(), f"fold {k}: a training label reaches into the validation block"
+        assert (after > end + embargo).all(), f"fold {k}: a training row sits inside the embargo"
+        validated.append(val)
+    all_val = np.concatenate(validated)
+    assert len(all_val) == n and len(np.unique(all_val)) == n, "every row must be validated exactly once"
+    return len(validated)
 
 
 # ----------------------------------------------------------------- naive benchmarks
@@ -140,6 +207,16 @@ def mape(actual, forecast):
     return absolute_error_percentage.mean()
 
 
+def qlike_loss(actual, forecast):
+    """QLIKE loss at each date (the quantity `qlike` averages): v/q - ln(v/q) - 1 with v = actual**2, q = forecast**2.
+
+    Forecasts below FORECAST_FLOOR are raised to it first. Needed per date for the Diebold-Mariano tests.
+    """
+    a2 = actual**2
+    f2 = np.maximum(forecast, FORECAST_FLOOR)**2   # floor: the ratio a2/f2 needs a positive forecast
+    return a2/f2 - np.log(a2/f2) - 1
+
+
 def qlike(actual, forecast):
     """QLIKE loss on the variance scale (inputs are vols).
 
@@ -148,7 +225,54 @@ def qlike(actual, forecast):
     over-forecasting; robust to noisy volatility proxies (Patton, 2011).
     Forecasts below FORECAST_FLOOR are raised to it first.
     """
-    a2 = actual**2
-    f2 = np.maximum(forecast, FORECAST_FLOOR)**2   # floor: the ratio a2/f2 needs a positive forecast
-    error = a2/f2 - np.log(a2/f2) - 1
-    return error.mean()
+    return qlike_loss(actual, forecast).mean()
+
+
+# --------------------------------------------------------------------- inference (notebook 06)
+
+
+def dm_test(loss_a, loss_b, bandwidth=HORIZON):
+    """Diebold-Mariano test of forecast A against forecast B on a loss series, with HAC inference.
+
+    The loss differential d_t = loss_a - loss_b is regressed on a constant with a Newey-West (Bartlett)
+    covariance of `bandwidth` lags; the overlap of 21-day labels makes d_t autocorrelated, which is why the
+    bandwidth is one horizon. A negative mean means A has the lower loss. Returns a dict with the mean
+    differential, its standard error, the z statistic, the two-sided p-value and a 95% confidence interval.
+    """
+    d = (loss_a - loss_b).dropna()
+    fit = sm.OLS(d.to_numpy(), np.ones(len(d))).fit(cov_type="HAC", cov_kwds={"maxlags": bandwidth})
+    low, high = fit.conf_int()[0]
+    return {"mean_diff": float(fit.params[0]), "se": float(fit.bse[0]), "z": float(fit.tvalues[0]),
+            "p": float(fit.pvalues[0]), "ci_low": float(low), "ci_high": float(high), "n": len(d)}
+
+
+def holm(pvalues, alpha=0.05):
+    """Holm step-down correction. Returns (reject flags, adjusted p-values) as arrays, in input order."""
+    reject, adjusted, _, _ = multipletests(pvalues, alpha=alpha, method="holm")
+    return reject, adjusted
+
+
+def mincer_zarnowitz(actual_var, forecast_var, bandwidth=HORIZON):
+    """Mincer-Zarnowitz regression on the variance scale: actual = a + b * forecast + error.
+
+    HAC (Newey-West) inference. A forecast that is unbiased and efficient has a = 0 and b = 1; the joint
+    Wald test of those two restrictions is returned with the estimates.
+    """
+    frame = pd.concat([actual_var, forecast_var], axis=1, keys=["actual", "forecast"]).dropna()
+    fit = sm.OLS(frame["actual"], sm.add_constant(frame["forecast"])).fit(cov_type="HAC", cov_kwds={"maxlags": bandwidth})
+    wald = fit.wald_test("const = 0, forecast = 1", use_f=False, scalar=True)
+    return {"a": float(fit.params["const"]), "b": float(fit.params["forecast"]),
+            "wald_chi2": float(wald.statistic), "p": float(wald.pvalue)}
+
+
+def encompassing(actual_var, vix_var, model_var, bandwidth=HORIZON):
+    """Forecast-encompassing regression on the variance scale: actual = a + b_vix * VIX + b_model * model + error.
+
+    HAC inference. A significant b_model means the model carries information about realized variance that
+    the VIX does not. Returns the coefficients, their z statistics and p-values.
+    """
+    frame = pd.concat([actual_var, vix_var, model_var], axis=1, keys=["actual", "vix", "model"]).dropna()
+    fit = sm.OLS(frame["actual"], sm.add_constant(frame[["vix", "model"]])).fit(cov_type="HAC", cov_kwds={"maxlags": bandwidth})
+    return {"b_vix": float(fit.params["vix"]), "b_model": float(fit.params["model"]),
+            "z_vix": float(fit.tvalues["vix"]), "z_model": float(fit.tvalues["model"]),
+            "p_vix": float(fit.pvalues["vix"]), "p_model": float(fit.pvalues["model"])}
