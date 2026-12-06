@@ -7,6 +7,14 @@ exceeds subsequently realized volatility, one of the best-documented regularitie
 markets. If a model forecasts realized volatility better than implied vol does, the spread
 between them carries tradable information.
 
+## Result in brief
+
+- **Verdict: reject.** By the rules fixed in advance, the models are not shown to add forecasting value over a free benchmark. On the evaluation set (648 daily forecasts, 2022-11 to 2025-06) the three registered models had a QLIKE 23% to 34% below the EWMA's, and none of the gaps is statistically significant after the planned correction for six tests: the sample holds about 31 independent months.
+- **The VIX as quoted is biased, and rescaled it is as good as any model.** The models beat the raw VIX significantly over a calm test year and lost to it over the turbulent months that followed. The VIX rescaled for its upward bias is the only forecast in the top five in every sample.
+- **The trading test ran on the simple benchmark,** as the protocol required once no model had passed. Its timing rule lost money where selling variance every month earned a premium.
+
+The full writeup is in [`reports/report.md`](reports/report.md); the protocol and its dated amendments are in [`reports/preregistration.md`](reports/preregistration.md).
+
 ## Data
 
 | Series | Source | Span | Role |
