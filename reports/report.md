@@ -1,6 +1,6 @@
 # Implied vs. Realized Volatility: Can Time-Series and ML Models Beat the VIX?
 
-*Draft. Sections 8 and 9 and the final wording of the Summary and Conclusion wait for notebooks 07 and 08.*
+*Draft. Every registered analysis has been run except the secondary analysis of the VIX level (see `reports/decisions_log.md`).*
 
 ## Summary
 
@@ -8,7 +8,11 @@ The project asks whether statistical and machine-learning models can forecast th
 
 On the evaluation set (648 daily forecasts, November 2022 to June 2025) the three main models had 23% to 34% lower error than the simple benchmark, and the best of them, EGARCH, was 14% below the VIX. None of these gaps is statistically significant after correcting for the six planned tests: the sample holds only about 31 independent months, and almost all of the advantage came from two turbulent episodes. By the rule fixed in advance the verdict is **reject**: the models are not shown to add forecasting value over a free benchmark.
 
-Two things did come out clearly. The VIX is a middling forecast as quoted and one of the best once rescaled for its upward bias. And no model added measurable information to it, while option-market information did improve a model built on past volatility.
+The trading test ran on the simple benchmark, as the protocol required once no model had passed. The registered rule lost money, while selling volatility every month earned a premium and gave most of it back in a single month.
+
+The final assessment on later data kept this result and sharpened it. Against the simple benchmark the models were again better and again not significantly so. Against the VIX the answer depended on the period. Over a calm year the models beat the VIX as quoted, significantly, because the VIX sat above realized volatility all year. Over the turbulent months after it, which had never been downloaded before, the VIX was the best forecast of all.
+
+Two things came out clearly. The VIX is a middling forecast as quoted and one of the best once rescaled for its upward bias: the rescaled VIX is the only forecast in the top five in every sample. And no model added measurable positive information to it, while option-market information did improve a model built on past volatility.
 
 ## 1. The Question
 
@@ -35,7 +39,8 @@ The sample is split by date, once, before any analysis:
 |---|---|---|
 | Training | 1990-01 to 2022-11-18 | Exploration, model design and tuning (notebooks 01–05) |
 | Evaluation | 2022-11-21 to 2025-06-24 (648 forecasts) | The one comparison of every forecast (notebook 06) and the trading test (07) |
-| Test | 2025-07-25 to mid-2026 | A final check, run once (notebook 08) |
+| Test | 2025-07-25 to 2026-06-23 (229 forecasts) | A final check, run once (notebook 08) |
+| Later observations | 2026-07-24 to 2026-11-04 (73 forecasts) | Downloaded for the first time in notebook 08 and scored once |
 
 ## 3. What Is Forecast and How It Is Scored
 
@@ -185,7 +190,7 @@ All three models clear the 10% threshold against the EWMA and none clears the te
 
 Under the abandon rule the registered trading rule ran on the EWMA forecast, not on a model, so this section says nothing for or against the models as trading signals.
 
-**The rule.** Every 21 trading days (a "month" below; 31 positions in all) the rule takes one position in a one-month variance swap struck at the VIX. It sells variance when the VIX is high relative to the forecast (the gap between implied and forecast variance is above its median on the training set), buys when the forecast is above the VIX, and stays flat otherwise. A cost of 0.65 volatility points is charged on every position. Profit and loss is in variance points (volatility points squared): selling at a VIX of 20 and realizing a volatility of 15 earns 400 − 225 = 175 before costs.
+**The rule.** Every 21 trading days (a "month" below; 31 positions in all) the rule takes one position in a one-month variance swap struck at the VIX. It sells variance when the VIX is high relative to the forecast (the gap between implied and forecast variance is above its median on the training set), buys when the forecast is above the VIX, and stays flat otherwise. A cost of 0.65 volatility points is charged on every position, half the median bid-ask spread of one-month variance swap rates reported by Van Tassel (2022). Profit and loss is in variance points (volatility points squared): selling at a VIX of 20 and realizing a volatility of 15 earns 400 − 225 = 175 before costs.
 
 | Strategy | Positions | Total P&L | Sharpe ratio | Months with a gain | Worst month |
 |---|---|---|---|---|---|
@@ -204,11 +209,50 @@ Under the abandon rule the registered trading rule ran on the EWMA forecast, not
 
 ## 9. Final Assessment (Notebook 08)
 
-*Pending. The frozen models are rolled once through the test set (from 2025-07-25) and, separately, through the months after the data snapshot, which were never downloaded during the study.*
+The frozen models were rolled once through two samples that no earlier analysis used. The verdicts were fixed on the evaluation set, so these results are for comparison, and they are reported whatever they show.
+
+- **The test set:** 229 daily forecasts from 2025-07-25 to 2026-06-23, about 11 independent months, in a calm year.
+- **The later observations:** 73 forecasts from 2026-07-24 to 2026-11-04, three to four independent months, in a turbulent stretch. Their outcomes were downloaded for the first time on the day of the run, so they are the only data in the study that had never been examined. The download changed no earlier value.
+
+| Forecast | Evaluation set | Test set | Later observations | Test set and later |
+|---|---|---|---|---|
+| EGARCH | 0.243 (2) | 0.179 (7) | 0.476 (7) | 0.251 (7) |
+| HAR-RV | 0.285 (11) | 0.187 (13) | 0.612 (12) | 0.289 (12) |
+| Boosting | 0.265 (6) | 0.165 (5) | 0.464 (6) | 0.238 (4) |
+| GJR-GARCH | 0.240 (1) | 0.164 (4) | 0.549 (10) | 0.257 (9) |
+| Calibrated VIX | 0.261 (5) | 0.163 (3) | 0.403 (3) | 0.221 (3) |
+| VIX | 0.284 (10) | 0.291 (18) | 0.363 (1) | 0.309 (16) |
+| EWMA | 0.369 (17) | 0.236 (17) | 1.105 (18) | 0.446 (18) |
+
+QLIKE, with the rank among the twenty forecasts in brackets. Levels cannot be compared across samples, because they depend on how turbulent the period was. Ranks can.
+
+![The three primary models and the VIX against the target on the test set](figures/08_forecasts_vs_target_test.png)
+
+**Against the EWMA the picture is the same in every sample.** The three models' QLIKE is 21% to 30% below the EWMA's on the test set, 45% to 58% below on the later observations and 35% to 47% below on both together. None of these differences is significant (p-values of 0.15 to 0.36).
+
+**Against the VIX the answer depends on the period.**
+
+- **Calm test set:** the three models are 36% to 43% below the raw VIX, and all three differences are significant after correction (p = 0.025, 0.004 and below 0.0001). On that sample alone the criterion of verdict 2 would be met.
+- **Why:** the VIX's upward bias. It stayed above the volatility that followed almost all year (bottom panel above), so even forecasts with no skill beat it: the long-run average and the EWMA both have a lower QLIKE than the raw VIX. Rescaled for its bias, the VIX is third, ahead of all three models.
+- **Turbulent later observations:** the raw VIX is the best of the twenty forecasts, and the models are 28% to 69% above it.
+- **Both together:** no model differs significantly from the VIX (6% to 23% lower, p-values of 0.15 to 0.81).
+
+**What held up.** Two forecasts are in the top six in all three samples: the calibrated VIX (5th, 3rd, 3rd) and boosting (6th, 5th, 6th), whose two most important inputs are the VIX and the slope of its term structure. The EWMA, the random walk and ARIMA by maximum likelihood are in the bottom four in all three. The winners of the evaluation set did not stay winners: GJR-GARCH went from 1st to 4th to 10th, and EGARCH from 2nd to 7th to 7th.
+
+**The estimation amendment.** Fitting by QLIKE was the better choice in every sample for ARIMA, HAR-RV and Lasso-HAR, by a wide margin only for ARIMA. For boosting it was better in two samples and significantly worse on the test set, where the squared-error fit has the lowest QLIKE of all twenty forecasts (0.126 against 0.165, p = 0.007).
+
+**Bias and trading on the test set.** No forecast passes the test of unbiasedness there: forecasts jump after a spike, and volatility then fell back. Beside the VIX every model's coefficient is significant and negative, so the models add no positive information to it. The trading rule on the EWMA earned 1,188 variance points in 11 months, against 1,591 for selling every month, which gained in 10 of the 11.
 
 ## 10. Conclusion
 
-*To be finalized after notebooks 07 and 08.* On the evaluation set the answer to the title's question is: not demonstrably. The best model's error was 14% below the VIX's and the gap is not statistically significant; a rescaled VIX is as good as any model on most measures; and no model adds measurable information to the VIX. Against the simple benchmark the models' advantages are large as estimates and are not established by the standard set in advance. The registered verdict is reject: do not deploy these models as an improvement on free forecasts on the strength of this evidence.
+**Can time-series and machine-learning models beat the VIX? Not demonstrably, and the question is better split in two.**
+
+- **As quoted, the VIX is a biased forecast.** It includes a premium, so it sits above the volatility that follows. In calm periods anything unbiased beats it, including forecasts with no skill. In turbulent periods it is the best forecast available. The models' record against it follows the period: at most 14% better on the evaluation set (not significant), significantly better on the calm test set, and worse on the turbulent months after it.
+- **Rescaled for that bias, the VIX is as good as any model.** The calibrated VIX is the only forecast in the top five in every sample, and no model added measurable positive information to the VIX.
+- **Against a free benchmark the models look better and are not proven better.** The three registered models had 21% to 58% lower error than the EWMA in every sample, and in none is the gap statistically significant. On the evaluation set the outcome turned on which of two nearly identical GARCH models had been named in advance.
+- **A simple timing rule lost value.** Run on the EWMA, as the protocol required once no model had passed, the trading rule lost money where selling volatility every month earned a premium, and that premium can be wiped out by a single month.
+
+**Verdict, by the rule fixed in advance: reject.** Do not deploy these models as an improvement on free forecasts on the strength of this evidence. What the evidence supports is narrower: option-market information, corrected for its bias, is the benchmark to beat, and about 30 independent months are too few to tell a 30% improvement from luck.
 
 ## 11. Limitations
 
@@ -217,6 +261,7 @@ Under the abandon rule the registered trading rule ran on the EWMA forecast, not
 - **Timing.** The VIX closes at 4:15pm and the index at 4:00pm, so the VIX carries 15 minutes of the period it forecasts. The comparison uses the data as published and is not a 4:00pm trading signal.
 - **The estimation amendment** was made after the training-set results with squared-error fits had been seen, though before the evaluation set was examined. The earlier fits are shown in every table for that reason.
 - **The evaluation and test sets are not untouched.** Before the protocol existed, two static forecasts were scored over a period that included both. This is disclosed in the protocol, and the months after the snapshot are reported separately because they are the only data never examined.
+- **The final samples are small.** About 11 independent months in the test set and three to four after it. The significant result against the VIX on the test set rests on one calm year.
 - **The trading test is a proxy:** variance swaps struck at the VIX with an assumed cost, with no executable quotes, margin or hedging.
 - **Choice of the GARCH model.** EGARCH was named by AIC, which measures one-day fit inside the training set. Choosing by 21-day out-of-fold QLIKE, as was done for the other models, would have matched the study's own yardstick. Verdict 1 is sensitive to this choice (Section 7).
 - **Model scope.** Normal shocks in the GARCH models, no neural networks, no regime-switching or stochastic-volatility models, no data beyond prices and implied-volatility indices.
