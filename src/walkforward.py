@@ -139,13 +139,14 @@ def arima_walk_forward(log_rv, origins, order=(6, 1, 7), every=HORIZON, horizon=
       "qlike"       sqrt(scale) * exp(forecast of the log level), with the QLIKE estimates;
       "likelihood"  exp(forecast of the log level) with the maximum-likelihood estimates and no
                     retransformation correction, as in notebook 03 (the comparison row).
-    `attrs` hold the number of refits, how many likelihood fits reported a convergence warning, how many QLIKE
-    searches stopped without converging, and the QLIKE scale at the first and last refit.
+    `attrs` hold the number of refits, how many likelihood fits reported a convergence warning, in how many
+    refits the two QLIKE searches ended more than half a percent apart, the largest such gap, and the QLIKE scale
+    at the first and last refit.
     """
     values = log_rv.reset_index(drop=True)                 # integer positions: no date-frequency warnings
     position = {date: i for i, date in enumerate(log_rv.index)}
     start_params = None
-    pieces, n_blocks, n_warned, n_unconverged, scales = [], 0, 0, 0, []
+    pieces, n_blocks, n_warned, n_unconverged, scales, gaps = [], 0, 0, 0, [], []
     for block in blocks(origins, every):
         first, last = position[block[0]], position[block[-1]]
         rows = [position[date] for date in block]
@@ -168,10 +169,11 @@ def arima_walk_forward(log_rv, origins, order=(6, 1, 7), every=HORIZON, horizon=
             log_forecast = arima_multistep(block_model, qlike_params, horizon)[rows]
         n_unconverged += not info["converged"]
         scales.append(scale)
+        gaps.append(info["gap"])
         pieces.append(pd.DataFrame({"qlike": np.sqrt(scale) * np.exp(log_forecast), "likelihood": likelihood}, index=block))
     result = pd.concat(pieces)
     result.attrs.update(refits=n_blocks, convergence_warnings=n_warned, qlike_unconverged=n_unconverged,
-                        qlike_scale_first=scales[0], qlike_scale_last=scales[-1])   # read by the notebook
+                        qlike_gap_max=max(gaps), qlike_scale_first=scales[0], qlike_scale_last=scales[-1])   # read by the notebook
     return result
 
 

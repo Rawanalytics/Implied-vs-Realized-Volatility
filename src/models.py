@@ -118,10 +118,10 @@ def arima_multistep(model, params, horizon):
     return (design @ np.linalg.matrix_power(transition, horizon) @ filtered).ravel()
 
 
-_UNUSABLE = 1e6   # objective value returned where the ARIMA objective cannot be evaluated, so a line search backs off
+_UNUSABLE = 1e6   # returned where the ARIMA objective cannot be evaluated or explodes, so a line search backs off
 
 
-def arima_qlike_fit(values, order, horizon, start_params, burn=252, maxiter=300, bound=10.0, max_passes=10, tol=1e-5):
+def arima_qlike_fit(values, order, horizon, start_params, burn=252, maxiter=300, steps=(1e-8, 1e-6), max_passes=5, tol=1e-5):
     """Estimate ARIMA coefficients by minimizing the QLIKE of the `horizon`-step-ahead variance forecast.
 
     `values` is log realized volatility through the refit date. The forecast variance from origin i is
@@ -133,15 +133,17 @@ def arima_qlike_fit(values, order, horizon, start_params, burn=252, maxiter=300,
     invertible through statsmodels' parameter transformation. The innovation variance does not affect the
     forecast and stays at its starting value.
 
-    The search is L-BFGS-B with numerical derivatives, with two safeguards against stopping short. The
-    transformed parameters are kept within +/- `bound` (partial autocorrelations up to about 0.995 in size), so
-    a line search cannot jump to a region where the objective explodes and then give up. And the search is
-    restarted from where it stopped until a pass improves the objective by less than `tol`: the optimizer's
-    own success flag also fires when a line search makes no progress, so it is not relied on.
+    The objective has flat stretches, and a quasi-Newton search with numerical derivatives can stop on one
+    while reporting success. Three safeguards, all checked on the training set: the objective is capped at a
+    large finite value where it explodes or cannot be evaluated, so a line search that probes such a point backs
+    off instead of giving up; each search is restarted from where it stopped until a pass improves the objective
+    by less than `tol`; and the search is run once for each finite-difference step in `steps`, from the same
+    starting point, with the better solution kept. Two searches that end at the same value are the evidence
+    that neither stalled.
 
     Returns the coefficients (statsmodels order: AR, MA, innovation variance), the scale, and a dict with the
-    objective at the start and at the solution, the iteration and pass counts, the largest gradient entry at
-    the solution, and `converged` (True when the last pass could not improve the objective by `tol`).
+    objective at the start and at the solution, the value each search reached, their relative `gap`, the total
+    iteration count, and `converged` (True when the searches agree to within half a percent).
     """
     values = np.asarray(values, dtype=float)
     model = ARIMA(values, order=order)
@@ -160,23 +162,29 @@ def arima_qlike_fit(values, order, horizon, start_params, burn=252, maxiter=300,
         except np.linalg.LinAlgError:                # the filter can fail at extreme parameter values
             return _UNUSABLE
         value = logsumexp(ratio) - np.log(len(ratio)) - ratio.mean()
-        return float(value) if np.isfinite(value) else _UNUSABLE
+        return float(value) if np.isfinite(value) and value < _UNUSABLE else _UNUSABLE
 
-    point = np.clip(start[:-1], -bound, bound)
-    bounds = [(-bound, bound)] * len(point)
-    start_value = value = objective(point)
-    iterations = passes = 0
-    converged = False
-    while passes < max_passes and not converged:
-        result = minimize(objective, point, method="L-BFGS-B", bounds=bounds, options={"maxiter": maxiter})
-        passes += 1
-        iterations += int(result.nit)
-        converged = value - result.fun < tol         # this pass could not improve on the best value so far
-        if result.fun < value:
-            point, value = result.x, float(result.fun)
+    def search(step):
+        """One quasi-Newton search with the given finite-difference step, restarted until it stops improving."""
+        point, value, iterations = start[:-1], start_value, 0
+        for _ in range(max_passes):
+            result = minimize(objective, point, method="L-BFGS-B", options={"maxiter": maxiter, "eps": step})
+            iterations += int(result.nit)
+            gain = value - result.fun
+            if result.fun < value:
+                point, value = result.x, float(result.fun)
+            if gain < tol:
+                break
+        return value, point, iterations
+
+    start_value = objective(start[:-1])
+    searches = [search(step) for step in steps]
+    value, point, _ = min(searches, key=lambda found: found[0])
+    reached = [found[0] for found in searches]
+    gap = max(reached) / min(reached) - 1
     params = model.transform_params(np.append(point, fixed))
     ratio = log_ratio(point)
     scale = float(np.exp(logsumexp(ratio) - np.log(len(ratio))))
-    info = {"qlike_start": start_value, "qlike": value, "iterations": iterations, "passes": passes,
-            "max_gradient": float(np.abs(result.jac).max()), "converged": bool(converged)}
+    info = {"qlike_start": start_value, "qlike": value, "reached": reached, "gap": float(gap),
+            "iterations": sum(found[2] for found in searches), "converged": bool(gap <= 0.005)}
     return params, scale, info
