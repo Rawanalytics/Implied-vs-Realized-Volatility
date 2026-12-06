@@ -9,6 +9,11 @@ A supervised model's training rows at a refit date r are those whose 21-day labe
 i <= pos(r) - HORIZON (the purge). Forecast row t covers returns t+1 ... t+21, the same window as the
 target `rv.shift(-21)`.
 
+Estimation follows the amendment of 2026-12-05: the supervised models passed in by the notebook, the calibrated
+VIX and ARIMA are estimated by minimizing QLIKE (`src/models.py`); the GARCH family by Gaussian maximum
+likelihood, which is the same criterion on daily returns. The earlier fits (least squares, maximum-likelihood
+ARIMA) are still produced, as comparison rows.
+
 Every function takes only data dated up to the last origin's label end; nothing here reads the test set.
 """
 
@@ -22,6 +27,7 @@ from statsmodels.tools.sm_exceptions import ConvergenceWarning
 from statsmodels.tsa.arima.model import ARIMA
 
 from src.evaluation import FORECAST_FLOOR, HORIZON
+from src.models import QlikeLinear, arima_multistep, arima_qlike_fit
 
 TRADING_DAYS = 252
 
@@ -56,14 +62,21 @@ def supervised_walk_forward(fit_predict, X, y, origins, every=HORIZON, horizon=H
 
 
 def calibrated_vix_fit_predict(X_train, y_train, X_new):
-    """Mincer-Zarnowitz calibration of the VIX: regress realized variance on implied variance (both in
-    decimals, so (vol/100)**2), then forecast with the fitted line. Returns vol points; the variance forecast
-    is floored at the square of FORECAST_FLOOR so it stays positive."""
+    """Least-squares calibration of the VIX (the comparison row): regress realized variance on implied variance
+    (both in decimals, so (vol/100)**2), then forecast with the fitted line. Returns vol points; the variance
+    forecast is floored at the square of FORECAST_FLOOR so it stays positive."""
     implied = (X_train["vix"] / 100) ** 2
     realized = (y_train / 100) ** 2
     slope, intercept = np.polyfit(implied, realized, 1)
     variance = intercept + slope * (X_new["vix"] / 100) ** 2
     return 100 * np.sqrt(np.maximum(variance, (FORECAST_FLOOR / 100) ** 2))
+
+
+def calibrated_vix_qlike_fit_predict(X_train, y_train, X_new):
+    """The calibrated VIX with its line estimated by QLIKE: forecast variance = intercept + slope * implied
+    variance, both non-negative, chosen to minimize QLIKE on the training rows. Returns vol points. The
+    non-negative intercept keeps the forecast positive at any VIX level, so no floor is needed."""
+    return QlikeLinear().fit(X_train[["vix"]], y_train).predict(X_new[["vix"]])
 
 
 # ------------------------------------------------------------------ GARCH family by simulation
@@ -114,20 +127,28 @@ def arch_walk_forward(ret_pct, origins, spec, every=HORIZON, horizon=HORIZON, si
 
 
 def arima_walk_forward(log_rv, origins, order=(6, 1, 7), every=HORIZON, horizon=HORIZON):
-    """Walk-forward for ARIMA on log realized volatility, as specified in notebook 03.
+    """Walk-forward for ARIMA on log realized volatility, as specified in notebook 03, under two estimators.
 
-    At each block's first origin the model is refit on log_rv through that date (starting from the previous
-    block's estimates); within the block the estimates are held fixed and the filter runs forward, so each
-    origin's forecast conditions on that day's data. The forecast is the `horizon`-step-ahead log level,
-    exponentiated with no retransformation correction (as in notebook 03). Returns a Series of vol forecasts whose
-    `attrs` hold the number of refits and how many of them reported a convergence warning.
+    At each block's first origin the model is fit by maximum likelihood on log_rv through that date (starting
+    from the previous block's estimates), and then re-estimated by QLIKE starting from those estimates
+    (`models.arima_qlike_fit`: the coefficients and a scale on the variance forecast minimize the QLIKE of the
+    `horizon`-step forecast over the origins whose labels had matured). Within the block both sets of
+    estimates are held fixed and the filter runs forward, so each origin's forecast conditions on that day's data.
+
+    Returns a DataFrame of vol forecasts indexed by origin:
+      "qlike"       sqrt(scale) * exp(forecast of the log level), with the QLIKE estimates;
+      "likelihood"  exp(forecast of the log level) with the maximum-likelihood estimates and no
+                    retransformation correction, as in notebook 03 (the comparison row).
+    `attrs` hold the number of refits, how many likelihood fits reported a convergence warning, how many QLIKE
+    searches stopped without converging, and the QLIKE scale at the first and last refit.
     """
     values = log_rv.reset_index(drop=True)                 # integer positions: no date-frequency warnings
     position = {date: i for i, date in enumerate(log_rv.index)}
     start_params = None
-    pieces, n_blocks, n_warned = [], 0, 0
+    pieces, n_blocks, n_warned, n_unconverged, scales = [], 0, 0, 0, []
     for block in blocks(origins, every):
         first, last = position[block[0]], position[block[-1]]
+        rows = [position[date] for date in block]
         with warnings.catch_warnings(record=True) as caught:      # counted, not printed: one line in the notebook
             warnings.simplefilter("always")
             fit = ARIMA(values.iloc[:first + 1], order=order).fit(start_params=start_params)
@@ -135,14 +156,22 @@ def arima_walk_forward(log_rv, origins, order=(6, 1, 7), every=HORIZON, horizon=
         n_warned += any(issubclass(w.category, ConvergenceWarning) for w in caught)
         start_params = fit.params.to_numpy()
         results = ARIMA(values.iloc[:last + 1], order=order).smooth(fit.params)   # fixed estimates, data through the block
-        forecasts = []
-        for date in block:
-            i = position[date]
+        likelihood = []
+        for i in rows:
             path = results.get_prediction(start=i + 1, end=i + horizon, dynamic=0).predicted_mean
-            forecasts.append(float(np.exp(path.iloc[-1])))
-        pieces.append(pd.Series(forecasts, index=block))
+            likelihood.append(float(np.exp(path.iloc[-1])))
+
+        with warnings.catch_warnings():                           # the search may probe poor parameter values
+            warnings.simplefilter("ignore")
+            qlike_params, scale, info = arima_qlike_fit(values.iloc[:first + 1].to_numpy(), order, horizon, start_params)
+            block_model = ARIMA(values.iloc[:last + 1].to_numpy(), order=order)
+            log_forecast = arima_multistep(block_model, qlike_params, horizon)[rows]
+        n_unconverged += not info["converged"]
+        scales.append(scale)
+        pieces.append(pd.DataFrame({"qlike": np.sqrt(scale) * np.exp(log_forecast), "likelihood": likelihood}, index=block))
     result = pd.concat(pieces)
-    result.attrs.update(refits=n_blocks, convergence_warnings=n_warned)   # read by the notebook
+    result.attrs.update(refits=n_blocks, convergence_warnings=n_warned, qlike_unconverged=n_unconverged,
+                        qlike_scale_first=scales[0], qlike_scale_last=scales[-1])   # read by the notebook
     return result
 
 
