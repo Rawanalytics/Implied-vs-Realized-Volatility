@@ -183,7 +183,24 @@ All three models clear the 10% threshold against the EWMA and none clears the te
 
 ## 8. Trading Test (Notebook 07)
 
-*Pending. Under the abandon rule the registered trading rule runs on the EWMA forecast: one position per month in a one-month variance swap struck at the VIX, short when the VIX is high relative to the forecast, long when it is below the forecast, flat otherwise, with a cost of 0.65 volatility points per position, compared with selling every month.*
+Under the abandon rule the registered trading rule ran on the EWMA forecast, not on a model, so this section says nothing for or against the models as trading signals.
+
+**The rule.** Every 21 trading days (a "month" below; 31 positions in all) the rule takes one position in a one-month variance swap struck at the VIX. It sells variance when the VIX is high relative to the forecast (the gap between implied and forecast variance is above its median on the training set), buys when the forecast is above the VIX, and stays flat otherwise. A cost of 0.65 volatility points is charged on every position. Profit and loss is in variance points (volatility points squared): selling at a VIX of 20 and realizing a volatility of 15 earns 400 − 225 = 175 before costs.
+
+| Strategy | Positions | Total P&L | Sharpe ratio | Months with a gain | Worst month |
+|---|---|---|---|---|---|
+| Registered rule on the EWMA | 10 short, 7 long, 14 flat | −1,613 | −0.51 | 8 of 17 | −1,834 |
+| Sell every month | 31 short | +807 | 0.25 | 25 of 31 | −1,834 |
+| Sell when the VIX is above its one-year median | 12 short, 19 flat | −814 | −0.26 | 9 of 12 | −1,834 |
+
+![The VIX, the EWMA forecast and the positions (top); cumulative profit and loss of the three strategies (bottom)](figures/07_trading_test.png)
+
+**Verdict 4 is not met.** Month by month the rule earned 78 variance points less than selling every month, with a standard error of 27.
+
+- **Where the rule lost.** All seven long positions lost money. The rule buys when the EWMA is above the VIX, which happens in the weeks after volatility has jumped: the EWMA is an average of the past and is still high, while volatility is already falling. In the 14 months it stayed flat, selling would have earned about 600.
+- **What selling earns and what it risks.** Selling every month gained in 25 of 31 months, because the VIX is usually above the volatility that follows. That difference is the variance risk premium, the price buyers of options pay for protection. One month, entered on 2025-03-28, lost 1,834: more than twice the gain of the whole sample. The rule was short in that month too.
+- **Costs decide the sign.** Selling every month earns 1,482 with no cost, 807 at the registered cost, 159 at twice that cost and loses 510 at a cost of 2.0 volatility points. The other two strategies lose at every cost, including zero.
+- **How far to trust it.** With 31 months a Sharpe ratio is known only to within about ±1.2, so none of the three can be told apart from zero. By the reading fixed in advance, the gain from selling every month is payment for carrying risk, not forecasting skill.
 
 ## 9. Final Assessment (Notebook 08)
 
