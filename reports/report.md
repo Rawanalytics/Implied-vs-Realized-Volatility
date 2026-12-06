@@ -20,7 +20,7 @@ The horizon is 21 trading days because it matches the VIX's 30-calendar-day wind
 
 ## 2. Data
 
-Daily closes from Yahoo Finance, in one snapshot with S&P 500 data through 2026-07-24, kept unchanged (checksums are in the repository).
+Daily closes from Yahoo Finance, in one snapshot with values through 2026-07-23, kept unchanged (checksums are in the repository).
 
 | Series | Starts | Role |
 |---|---|---|
@@ -70,7 +70,7 @@ The comparison is a pre-registered study: the protocol (`reports/preregistration
 
 **Power, stated in advance.** A calculation on the training set showed that with about 31 independent months only large gaps could be detected: about 30% of the benchmark's QLIKE between two naive forecasts and about 60% in comparisons with the VIX. The protocol therefore says that a result that is not significant is reported with its confidence interval and is not read as proof of no difference.
 
-**Amendments.** Three dated amendments followed the freeze. On 2026-11-29, before any machine-learning model was fit, a second way of cross-validating (purged k-fold) was added as a robustness check. Two more were made on 2026-12-05, after model development and before the evaluation run. (1) Every model that is estimated at the 21-day horizon is trained by minimizing QLIKE, the measure it is scored on, instead of squared error; the earlier fits are kept in every table for comparison. (2) A planned follow-up on data from 2027 was replaced by a one-time check, in notebook 08, on the months after the data snapshot, which were never downloaded during the study.
+**Amendments.** Three dated amendments followed the freeze. On 2026-11-29, before any machine-learning model was fit, a second way of cross-validating (purged k-fold) was added as a robustness check. Two more were made on 2026-12-05, after model development and before the evaluation run. (1) Every model that is estimated at the 21-day horizon is trained by minimizing QLIKE, the measure it is scored on, instead of squared error; the earlier fits are kept in every table for comparison. (2) A planned follow-up on data from 2027 was replaced by a one-time check, in notebook 08, on the months after the data snapshot, which were never downloaded during the study. A dated note of 2026-12-06, written before notebook 08 was run, corrects the snapshot's dates: the files were created on 2026-07-25, not 2026-07-24, and their last values are dated 2026-07-23. It changes no rule and no result.
 
 ## 5. Exploratory Analysis (Notebook 01)
 

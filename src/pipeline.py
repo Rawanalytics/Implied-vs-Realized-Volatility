@@ -272,8 +272,13 @@ def loss_effect_table(loss, actual, fv):
 
 
 def splice(snapshot, pull):
-    """The snapshot for every date it covers, then the later pull for the dates after the snapshot's last one."""
-    return pd.concat([snapshot, pull.loc[pull.index > snapshot.index[-1]]])
+    """The snapshot up to its last value, then the later pull for the dates after it.
+
+    The snapshot supplies every date on which it has a value. A row at its end that holds no value (the source
+    had not posted that day when the snapshot was taken) is not a date it covers, so the pull supplies it.
+    """
+    last = snapshot.dropna().index[-1]
+    return pd.concat([snapshot.loc[:last], pull.loc[pull.index > last]])
 
 
 def compare_overlap(snapshot, pull, tolerance=1e-4):

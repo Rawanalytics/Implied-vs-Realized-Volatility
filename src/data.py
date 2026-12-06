@@ -5,8 +5,8 @@ folder as a CSV with a Date index and a Close column.
 
 Run from the project root with:  python src/data.py
 
-The analysis uses the snapshot in data/raw/ (pulled 2026-07-24, checksums in
-data/raw/SHA256SUMS). This script never overwrites a file there: to rebuild the
+The analysis uses the snapshot in data/raw/ (pulled 2026-07-25, values through
+2026-07-23, checksums in data/raw/SHA256SUMS). This script never overwrites a file there: to rebuild the
 snapshot on a fresh clone it fills in whichever files are missing; if the
 files already exist, a new pull is saved to a dated folder (data/pulls/YYYY-MM-DD/)
 so the snapshot stays unchanged. Notebook 08 makes the study's one later pull this way.
