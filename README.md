@@ -31,7 +31,7 @@ The project has two parts. **Part I is exploratory**: the data and the stylized 
 - [x] **3. Stationarity & ARIMA baseline** — ADF tests, ACF/PACF, order selection, diagnostics
 - [x] **4. GARCH family** — GARCH(1,1), GJR-GARCH (leverage effect), EGARCH
 - [x] **5. ML models** — HAR-RV as a direct 21-day forecast, regularized HAR, gradient boosting with point-in-time features (VIX, term structure, VVIX), each estimated by QLIKE, the loss that scores it, with its squared-error fit kept for comparison; an implied-vol ablation, and purged k-fold and nested-tuning robustness checks
-- [ ] **6. Walk-forward evaluation** — rolling-origin comparison of every model against the benchmarks and the VIX: Diebold–Mariano tests, Mincer–Zarnowitz / encompassing regressions, forecast combinations, regime breakdown
+- [x] **6. Walk-forward evaluation** — rolling-origin comparison of every model against the benchmarks and the VIX: Diebold–Mariano tests, Mincer–Zarnowitz / encompassing regressions, forecast combinations, regime breakdown
 - [ ] **7. Variance risk premium signal** — economic value of the forecasts vs. the VIX: signal rule, costs, Sharpe/drawdown, backtest-overfitting caveats
 - [ ] **8. Writeup** — full research report ending in a deploy-or-reject verdict
 
