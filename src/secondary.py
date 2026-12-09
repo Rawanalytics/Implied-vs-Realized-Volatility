@@ -39,6 +39,7 @@ def boosting_fit_predict(params):
     """A `fit_predict` function for `walkforward.supervised_walk_forward`: squared-error gradient boosting
     with the given settings (number of trees, depth, learning rate) and a fixed seed."""
     def fit_predict(X_train, y_train, X_new):
+        """Fit on the training rows, predict the new rows."""
         return GradientBoostingRegressor(random_state=0, **params).fit(X_train, y_train).predict(X_new)
     return fit_predict
 

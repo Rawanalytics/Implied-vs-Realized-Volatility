@@ -56,31 +56,38 @@ def variance(vol):
 
 
 def fit_har(X_train, y_train, X_new):
+    """HAR-RV fit by QLIKE on the training rows; forecasts for the new rows in vol points."""
     return md.QlikeLinear().fit(X_train, y_train).predict(X_new)
 
 
 def fit_lasso(X_train, y_train, X_new):
+    """Lasso-HAR fit by QLIKE, with the penalty fixed in notebook 05."""
     return md.QlikeLinear(alpha=LASSO_ALPHA).fit(X_train, y_train).predict(X_new)
 
 
 def fit_boosting(X_train, y_train, X_new):
+    """Gradient boosting trained on QLIKE (Gamma deviance), with the settings fixed in notebook 05."""
     return md.qlike_boosting(**GB_PARAMS).fit(X_train, y_train).predict(X_new)
 
 
 def fit_boosting_no_iv(X_train, y_train, X_new):
+    """The same boosting model without the four implied-vol features (the ablation)."""
     model = md.qlike_boosting(**GB_NO_IV_PARAMS).fit(X_train.drop(columns=ft.IV_COLS), y_train)
     return model.predict(X_new.drop(columns=ft.IV_COLS))
 
 
 def fit_linear(X_train, y_train, X_new):
+    """Least squares on the volatility scale - the fit HAR-RV had before the amendment."""
     return LinearRegression().fit(X_train, y_train).predict(X_new)
 
 
 def fit_lasso_ls(X_train, y_train, X_new):
+    """Squared-error Lasso on standardized windows - the fit Lasso-HAR had before the amendment."""
     return make_pipeline(StandardScaler(), Lasso(alpha=LASSO_LS_ALPHA, max_iter=10000)).fit(X_train, y_train).predict(X_new)
 
 
 def fit_boosting_ls(X_train, y_train, X_new):
+    """Squared-error gradient boosting on the volatility scale - the fit boosting had before the amendment."""
     return GradientBoostingRegressor(random_state=0, **GB_LS_PARAMS).fit(X_train, y_train).predict(X_new)
 
 

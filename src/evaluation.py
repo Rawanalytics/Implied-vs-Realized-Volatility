@@ -101,11 +101,13 @@ class PurgedKFold:
     """
 
     def __init__(self, n_splits=5, horizon=HORIZON, embargo=63):
+        """Store the number of blocks, the label horizon (the purge) and the embargo, all in rows."""
         self.n_splits = n_splits
         self.horizon = horizon
         self.embargo = embargo  # 63 = the longest feature window in notebook 05
 
     def get_n_splits(self, X=None, y=None, groups=None):
+        """Number of folds (sklearn's splitter interface)."""
         return self.n_splits
 
     def split(self, X, y=None, groups=None):

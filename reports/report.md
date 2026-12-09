@@ -46,7 +46,7 @@ The sample is split by date, and the same split governs every analysis reported 
 
 ## 3. What Is Forecast and How It Is Scored
 
-**Target.** Realized volatility is the standard deviation of the last 21 daily log returns, annualized and in percent, so it is on the same scale as the VIX. The target on day *t* is the realized volatility of days *t*+1 to *t*+21. A forecast made on day *t* may use only information dated *t* or earlier.
+**Target.** Realized volatility is the standard deviation of the last 21 daily log returns, annualized and in percent, so it is on the same scale as the VIX. One unit on that scale is called a vol point below. The target on day *t* is the realized volatility of days *t*+1 to *t*+21. A forecast made on day *t* may use only information dated *t* or earlier.
 
 **Overlapping targets.** Targets on neighboring days share 20 of their 21 returns. This has two consequences that shape the whole design. First, a training row whose 21-day window reaches past a cutoff date would leak the future, so we drop the last 21 rows before every cutoff. Second, 648 daily forecasts are far fewer independent observations than they look. They amount to about 31 non-overlapping months. So all our statistical tests use standard errors that allow for the overlap.
 
@@ -116,7 +116,7 @@ These models are trained directly on the target. The features are known on day *
 
 - **HAR-RV** (Corsi, 2009): a regression on volatility over the last day, week and month. The monthly window carries most of the weight.
 - **Lasso-HAR:** the same with eight windows and a penalty that can drop the ones that do not help.
-- **Gradient boosting:** many small decision trees added together, on 13 features including the VIX, the VIX3M − VIX slope and the VVIX. A second version without the option-market features measures how much they contribute.
+- **Gradient boosting:** many small decision trees added together, on 13 features. Four of them are implied-vol features, which come from option prices: the VIX, the VIX minus realized volatility, the VIX3M − VIX slope and the VVIX. A second version without the implied-vol features measures how much they contribute.
 
 We chose the settings by cross-validation that only ever trains on earlier data and tests on later data, with the 21-row gap described above. Two further checks guard against fooling ourselves. First, the choice of settings is nested inside each training fold. Choosing them on the rows that are then scored made boosting look 16% better than it was. Second, we rechecked the ranking under a second way of cutting the data, purged k-fold.
 
@@ -141,7 +141,7 @@ We ran notebook 06 once, from committed code, and changed no code after we saw t
 | Gradient boosting | **primary** | 0.2650 | 6.93 | 4.49 | 32.7% |
 | Gradient boosting, squared-error fit | comparison | 0.2700 | 6.97 | 3.95 | 26.0% |
 | GARCH(1,1) | secondary | 0.2790 | 7.12 | 4.30 | 29.6% |
-| Gradient boosting without option-market features | secondary | 0.2806 | 7.17 | 4.85 | 36.1% |
+| Gradient boosting without implied-vol features | secondary | 0.2806 | 7.17 | 4.85 | 36.1% |
 | VIX | benchmark | 0.2837 | 7.14 | 5.34 | 40.7% |
 | HAR-RV | **primary** | 0.2848 | 7.68 | 4.91 | 35.1% |
 | Calibrated VIX, least-squares fit | comparison | 0.2860 | 6.44 | 3.82 | 25.2% |
@@ -154,7 +154,7 @@ We ran notebook 06 once, from committed code, and changed no code after we saw t
 | Random walk | benchmark | 0.4295 | 8.35 | 5.07 | 33.4% |
 | ARIMA(6,1,7), maximum-likelihood fit | comparison | 0.4356 | 8.45 | 5.05 | 33.3% |
 
-*648 forecasts, 2022-11-21 to 2025-06-24, sorted by QLIKE. RMSE and MAE are in volatility points. "Comparison" rows are the fits the models had before the amendment of 2026-12-05. GJR-GARCH and GARCH(1,1) are not named in the protocol; they were added as descriptive rows before the run.*
+*648 forecasts, 2022-11-21 to 2025-06-24, sorted by QLIKE. RMSE and MAE are in vol points. "Comparison" rows are the fits the models had before the amendment of 2026-12-05. GJR-GARCH and GARCH(1,1) are not named in the protocol; they were added as descriptive rows before the run.*
 
 **The verdicts.**
 
@@ -180,7 +180,7 @@ All three models clear the 10% threshold against the EWMA and none clears the te
 
 **The verdict against the EWMA depends on which GARCH model was named.** EGARCH and GJR-GARCH are 1.6% apart in QLIKE. If we had named GJR-GARCH in place of EGARCH, its corrected p-value would be about 0.035 and verdict 1 would be met. If we had named all three GARCH models, it would be about 0.058. We chose EGARCH on training data (lowest AIC) before the evaluation, so the registered result stands. The fair reading is that the GARCH family is at the border of significance against the EWMA. The answer on the VIX does not depend on the choice: neither model beats it (p = 0.135 and 0.163 before correction) or adds information beyond it.
 
-**The VIX.** As quoted, the VIX is tenth of twenty on QLIKE and second to last on MAE, because it sits above realized volatility most of the time. Rescaled, it is in the top five on every measure. In the regressions behind verdict 3 the VIX keeps a significant weight beside almost every model, and the model's weight is slightly negative and not significant. In the other direction, adding the option-market features to a least-squares HAR-RV lowers its RMSE from 6.99 to 6.28, a significant improvement (Clark–West test, p = 0.008). So option prices improve a forecast built from past volatility, and no single model built from past volatility is shown to improve on option prices. One secondary result points the other way. A combination with about half its weight on EGARCH and half on the VIX had a QLIKE 10.7% below the VIX's (p = 0.012 before correction, about 0.26 once corrected for the 22 comparisons reported). It is a lead for new data, not a finding.
+**The VIX.** As quoted, the VIX is tenth of twenty on QLIKE and second to last on MAE, because it sits above realized volatility most of the time. Rescaled, it is in the top five on every measure. In the regressions behind verdict 3 the VIX keeps a significant weight beside almost every model, and the model's weight is slightly negative and not significant. In the other direction, adding the implied-vol features to a least-squares HAR-RV lowers its RMSE from 6.99 to 6.28, a significant improvement (Clark–West test, p = 0.008). So option prices improve a forecast built from past volatility, and no single model built from past volatility is shown to improve on option prices. One secondary result points the other way. A combination with about half its weight on EGARCH and half on the VIX had a QLIKE 10.7% below the VIX's (p = 0.012 before correction, about 0.26 once corrected for the 22 comparisons reported). It is a lead for new data, not a finding.
 
 **Training on the scoring measure helped a little, and not significantly.** Each of the five forecasts trained by QLIKE scored better on QLIKE than its earlier fit (by 1% to 2% for HAR-RV, Lasso-HAR and boosting, 9% for the calibrated VIX and 21% for ARIMA). None of the differences is statistically significant.
 
@@ -192,7 +192,7 @@ All three models clear the 10% threshold against the EWMA and none clears the te
 
 Under the abandon rule the registered trading rule ran on the EWMA forecast, not on a model. So this section says nothing for or against the models as trading signals.
 
-**The rule.** Every 21 trading days (a "month" below; 31 positions in all) the rule takes one position in a one-month variance swap struck at the VIX. It sells variance when the VIX is high relative to the forecast (the gap between implied and forecast variance is above its median on the training set). It buys when the forecast is above the VIX, and it stays flat otherwise. We charge a cost of 0.65 volatility points on every position, which is half the median bid-ask spread of one-month variance swap rates reported by Van Tassel (2022). Profit and loss is in variance points (volatility points squared). For example, selling at a VIX of 20 and realizing a volatility of 15 earns 400 − 225 = 175 before costs.
+**The rule.** Every 21 trading days (a "month" below; 31 positions in all) the rule takes one position in a one-month variance swap struck at the VIX. It sells variance when the VIX is high relative to the forecast (the gap between implied and forecast variance is above its median on the training set). It buys when the forecast is above the VIX, and it stays flat otherwise. We charge a cost of 0.65 vol points on every position, which is half the median bid-ask spread of one-month variance swap rates reported by Van Tassel (2022). Profit and loss is in variance points (vol points squared). For example, selling at a VIX of 20 and realizing a volatility of 15 earns 400 − 225 = 175 before costs.
 
 | Strategy | Positions | Total P&L | Sharpe ratio | Months with a gain | Worst month |
 |---|---|---|---|---|---|
@@ -202,11 +202,13 @@ Under the abandon rule the registered trading rule ran on the EWMA forecast, not
 
 ![The VIX, the EWMA forecast and the positions (top); cumulative profit and loss of the three strategies (bottom)](figures/07_trading_test.png)
 
+*Top: the VIX, the EWMA forecast and the positions the rule took. Bottom: cumulative profit and loss of the three strategies, in variance points.*
+
 **Verdict 4 is not met.** Month by month the rule earned 78 variance points less than selling every month, with a standard error of 27.
 
 - **Where the rule lost.** All seven long positions lost money. The rule buys when the EWMA is above the VIX, which happens in the weeks after volatility has jumped. The EWMA is an average of the past and is still high, while volatility is already falling. Also, in the 14 months it stayed flat, selling would have earned about 600.
 - **What selling earns and what it risks.** Selling every month gained in 25 of 31 months, because the VIX is usually above the volatility that follows. That difference is the variance risk premium, the price buyers of options pay for protection. But one month, entered on 2025-03-28, lost 1,834, which is more than twice the gain of the whole sample. The rule was short in that month too.
-- **Costs decide the sign.** Selling every month earns 1,482 with no cost, 807 at the registered cost, 159 at twice that cost and loses 510 at a cost of 2.0 volatility points. The other two strategies lose at every cost, including zero.
+- **Costs decide the sign.** Selling every month earns 1,482 with no cost, 807 at the registered cost, 159 at twice that cost and loses 510 at a cost of 2.0 vol points. The other two strategies lose at every cost, including zero.
 - **How far to trust it.** With 31 months a Sharpe ratio is known only to within about ±1.2, so we cannot tell any of the three apart from zero. By the reading fixed in advance, the gain from selling every month is payment for carrying risk, not forecasting skill.
 
 ## 9. Final Assessment (Notebook 08)
@@ -226,9 +228,13 @@ We rolled the frozen models once through two samples that no earlier notebook us
 | VIX | 0.2837 (10) | 0.2912 (18) | 0.3629 (1) | 0.3085 (16) |
 | EWMA | 0.3686 (17) | 0.2358 (17) | 1.1053 (18) | 0.4460 (18) |
 
-QLIKE, with the rank among the twenty forecasts in brackets. We cannot compare levels across samples, because they depend on how turbulent the period was. We can compare ranks.
+*QLIKE, with the rank among the twenty forecasts in brackets.*
+
+We cannot compare levels across samples, because they depend on how turbulent the period was. We can compare ranks.
 
 ![The three primary models and the VIX against the target on the test set](figures/08_forecasts_vs_target_test.png)
+
+*Forecast (orange) against the realized volatility of the following 21 days (blue) on the test set. The bottom panel is the VIX.*
 
 **Against the EWMA the picture is the same in every sample.** The three models' QLIKE is 21% to 30% below the EWMA's on the test set, 45% to 58% below on the later observations and 35% to 47% below on both together. None of these differences is significant (p-values of 0.15 to 0.36).
 
@@ -259,6 +265,8 @@ The brief asked for forecasts of implied volatility, and the protocol registered
 *648 forecasts, 2022-11-21 to 2025-06-24. RMSE and MAE are in VIX points. The random walk is the forecast that the VIX stays where it is.*
 
 ![Each forecast against the VIX 21 trading days later, on the evaluation set](figures/09_vix_level_forecasts.png)
+
+*Each forecast (orange) against the VIX 21 trading days later (red).*
 
 - **The two models built on the VIX's own history did better than "no change", and boosting did worse.** ARIMA and the HAR regression had about 11% lower RMSE than the random walk, and boosting about 11% higher.
 - **The differences in squared error are not statistically significant.** In a Diebold–Mariano test on squared errors against the random walk the p-values are 0.23 for ARIMA, 0.11 for HAR and 0.33 for boosting, uncorrected. We did not test absolute errors. The test was not registered for this analysis. We added it before the run as a description. As in the rest of the study, the sample holds about 31 independent months.

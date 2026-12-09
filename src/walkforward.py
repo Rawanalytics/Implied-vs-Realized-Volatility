@@ -193,6 +193,7 @@ def qlike_simplex_weights(forecast_var, realized_var):
     k = q_matrix.shape[1]
 
     def loss(w):
+        """Mean QLIKE of the weighted variance forecast for the weights w."""
         ratio = v / np.maximum(q_matrix @ w, floor)
         return np.mean(ratio - np.log(ratio) - 1)
 

@@ -50,9 +50,11 @@ class QlikeLinear(RegressorMixin, BaseEstimator):
     """
 
     def __init__(self, alpha=0.0):
+        """`alpha` is the penalty on the sum of the coefficients; 0 means plain QLIKE regression."""
         self.alpha = alpha
 
     def fit(self, X, y):
+        """Estimate the intercept and the coefficients on the training rows by minimizing penalized QLIKE; returns self."""
         if hasattr(X, "columns"):
             self.feature_names_in_ = np.asarray(X.columns, dtype=object)
         features, realized = np.atleast_2d(to_variance(X).T).T, to_variance(y)
@@ -63,6 +65,7 @@ class QlikeLinear(RegressorMixin, BaseEstimator):
         n, k = Z.shape
 
         def objective(theta):
+            """Penalized QLIKE (up to a constant) and its gradient at theta = (intercept, coefficients), in scaled units."""
             q = theta[0] + Z @ theta[1:]
             loss = np.mean(u / q + np.log(q)) + self.alpha * theta[1:].sum()   # QLIKE up to a constant, plus the penalty
             slope = (1 / q - u / q ** 2) / n                                    # derivative of the mean with respect to each q
@@ -80,6 +83,7 @@ class QlikeLinear(RegressorMixin, BaseEstimator):
         return self
 
     def predict(self, X):
+        """Forecast in vol points: the square root of the fitted variance line."""
         features = np.atleast_2d(to_variance(X).T).T
         return to_vol(self.intercept_ + features @ self.coef_)
 
@@ -153,10 +157,12 @@ def arima_qlike_fit(values, order, horizon, start_params, burn=252, maxiter=300,
     fixed = start[-1]                                                          # the innovation variance
 
     def log_ratio(free):
+        """Log of realized variance over forecast variance at every training origin, for the free parameters."""
         params = model.transform_params(np.append(free, fixed))
         return log_realized - 2 * arima_multistep(model, params, horizon)[origins]
 
     def objective(free):
+        """QLIKE of the forecast once its best scale is applied; a large constant where the filter fails."""
         try:
             ratio = log_ratio(free)
         except np.linalg.LinAlgError:                # the filter can fail at extreme parameter values
