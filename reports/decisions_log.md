@@ -151,6 +151,11 @@ Design decisions, the reasoning behind them, and ideas deferred to future work. 
 - **Read as a description.** Two models had lower errors than the random walk and one had higher, none significantly. The settings were fixed after the primary results were known, and the test against the random walk was not registered. The verdicts fixed on the evaluation set in notebook 06 are unchanged.
 - **Not done after seeing the result.** No other ARIMA order was tried, although the chosen one is at the edge of the search and 12 of its 31 refits reported a convergence warning; no other boosting setting or feature set; no extension to the test set or the later observations.
 
+### Re-run of notebooks 06 and 09 for two figure labels (2026-12-09)
+- **What changes.** Two lines of plotting code. In notebook 06 the titles of the second figure gain the sample name (", Evaluation Set"), which the same figure in notebook 08 already has. In notebook 09 the y-axis label becomes "Annualized volatility (%)", the label the other notebooks use. No other line of either notebook changes, and `src/` does not change.
+- **Why a re-run.** A figure is stored inside the executed notebook, so its labels can change only if the notebook is executed again. Both notebooks were run once on 2026-12-06, and those outputs stay in the history at commit `d3a7ee6`.
+- **Rule for the re-run, fixed before it.** The two edits are committed first. After the run every printed number and table must be identical to the outputs of 2026-12-06, character for character, and every figure other than the two edited ones must be identical as well. If anything else differs, the re-run is discarded and the outputs of 2026-12-06 stay.
+
 ### Reproducibility conventions
 - **Every stochastic step is seeded**: the EGARCH simulation forecast through `rng=RandomState(0).standard_normal` (04); `random_state=0` for gradient boosting (05); any bootstrap or simulation in the walk-forward and VRP modules likewise. Notebooks 01, 02 and 03 contain no randomness.
 - **Windows and horizon live in one place** (`src/evaluation.py`) and are imported, never re-typed.
