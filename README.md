@@ -21,7 +21,7 @@ The full writeup is in [`reports/report.md`](reports/report.md); the protocol an
 | Series | Source | Span | Role |
 |---|---|---|---|
 | S&P 500 (^GSPC) | Yahoo Finance | 1990– | Realized volatility computed from daily log returns |
-| VIX | Yahoo Finance | 1990– | 30-day implied vol — the market's forecast & our benchmark |
+| VIX | Yahoo Finance | 1990– | 30-day implied vol — the market's forecast & a benchmark |
 | VIX3M | Yahoo Finance | 2006– | Term-structure slope feature |
 | VVIX | Yahoo Finance | 2007– | Vol-of-vol feature |
 
