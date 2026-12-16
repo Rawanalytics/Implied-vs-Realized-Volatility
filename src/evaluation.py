@@ -15,9 +15,10 @@ from sklearn.base import clone
 from statsmodels.stats.multitest import multipletests
 
 # ------------------------------------------------------------ evaluation windows
-# Fixed in reports/preregistration.md (2026-09-05). Dates refer to forecast origins.
+# Chosen on 2026-09-05; the protocol was frozen in the first commit (2026-11-23).
+# Dates refer to forecast origins.
 # Three sets, standard ML meaning: training set (01-05, model development), the
-# evaluation set (06, the walk-forward horse race - compared and iterated on),
+# evaluation set (06, the walk-forward comparison, scored once),
 # and the test set (08, touched exactly once, reported whatever it is).
 # Notebooks 01-05 use the training set only (through TRAIN_END): exploration,
 # fits, diagnostics and model development. Forecasts on EVAL_START..EVAL_END are
@@ -40,7 +41,7 @@ def make_target(rv, horizon=HORIZON):
 
     `rv` at date t is the trailing window ending at t. The window that starts at
     t+1 ends at t+horizon, so the target at t is `rv` shifted back by `horizon`.
-    The last `horizon` rows are NaN — their future hasn't happened yet.
+    The last `horizon` rows are NaN: their future hasn't happened yet.
     """
     return rv.shift(-horizon)
 
@@ -49,8 +50,8 @@ def eval_split(df, eval_start=EVAL_START, eval_end=EVAL_END, horizon=HORIZON):
     """Chronological training/evaluation split with the last `horizon` training rows dropped.
 
     A target at date t contains returns through t+horizon. Training rows within
-    `horizon` days of `eval_start` would therefore contain evaluation-set returns —
-    purging removes them so nothing leaks across the boundary.
+    `horizon` days of `eval_start` would therefore contain evaluation-set returns.
+    Purging removes them so nothing leaks across the boundary.
 
     The evaluation set covers origins `eval_start`..`eval_end` inclusive. Rows after
     `eval_end` (the test set) belong to neither set.
@@ -71,8 +72,8 @@ def test_set(df, start=TEST_START):
 def oof_predictions(model, X, y, cv):
     """Out-of-fold predictions for a chronological cross-validation.
 
-    For each (train_idx, val_idx) split from `cv` — a TimeSeriesSplit with a gap
-    of HORIZON rows, or a PurgedKFold, so overlapping labels can't leak — fit
+    For each (train_idx, val_idx) split from `cv` (a TimeSeriesSplit with a gap
+    of HORIZON rows, or a PurgedKFold, so overlapping labels can't leak), fit
     `model` on the training rows and predict the validation rows. Returns one
     Series indexed by the validation dates, so every model evaluated with the same
     `cv` is scored on identical rows. With a TimeSeriesSplit, rows before the
@@ -159,7 +160,7 @@ def random_walk_forecast(rv):
 def expanding_mean_forecast(rv):
     """Long-run average using only data up to each date.
 
-    Expanding, not full-sample — a full-sample mean would peek at the future.
+    Expanding, not full-sample: a full-sample mean would peek at the future.
     """
     return rv.expanding().mean()
 

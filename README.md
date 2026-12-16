@@ -1,11 +1,8 @@
 # Implied vs. Realized Volatility: Can Time-Series and ML Models Beat the VIX?
 
-**Research question:** Can classical time-series models (ARIMA, GARCH) and machine-learning models (HAR-RV, gradient boosting) forecast S&P 500 realized volatility over the next 21 trading days more accurately than naive benchmarks (random walk, historical mean, EWMA) and the market's own forecast, the VIX — and if so, is the improvement large enough to trade profitably on the gap between implied and realized volatility, net of costs?
+**Research question:** Can classical time-series models (ARIMA, GARCH) and machine-learning models (HAR-RV, gradient boosting) forecast S&P 500 realized volatility over the next 21 trading days more accurately than naive benchmarks (random walk, historical mean, EWMA) and the market's own forecast, the VIX? And if so, is the improvement large enough to trade profitably on the gap between implied and realized volatility, net of costs?
 
-The final section tests this via the **variance risk premium**: implied volatility persistently
-exceeds subsequently realized volatility, one of the best-documented regularities in options
-markets. If a model forecasts realized volatility better than implied vol does, the spread
-between them carries tradable information.
+The last part of the study tests the trading question with the **variance risk premium**: implied volatility is persistently higher than the volatility that is realized afterwards, one of the best-documented patterns in options markets. If a model forecasts realized volatility better than implied volatility does, the gap between the two carries information that can be traded.
 
 ## Result in brief
 
@@ -14,46 +11,52 @@ between them carries tradable information.
 - **The trading test ran on the simple benchmark,** as the protocol required once no model had passed. Its timing rule lost money where selling variance every month earned a premium.
 - **Forecasting the VIX itself,** a registered secondary analysis that follows the brief's wording: one month ahead, ARIMA and a regression on the VIX's own history had about 11% lower RMSE than assuming no change, and gradient boosting about 11% higher. None of the differences in squared error is statistically significant.
 
-The full writeup is in [`reports/report.md`](reports/report.md); the protocol and its dated amendments are in [`reports/preregistration.md`](reports/preregistration.md).
+The full writeup is in [`reports/report.md`](reports/report.md). The protocol and its dated amendments are in [`reports/preregistration.md`](reports/preregistration.md).
 
 ## Data
 
 | Series | Source | Span | Role |
 |---|---|---|---|
-| S&P 500 (^GSPC) | Yahoo Finance | 1990– | Realized volatility computed from daily log returns |
-| VIX | Yahoo Finance | 1990– | 30-day implied vol — the market's forecast & a benchmark |
-| VIX3M | Yahoo Finance | 2006– | Term-structure slope feature |
-| VVIX | Yahoo Finance | 2007– | Vol-of-vol feature |
+| S&P 500 (^GSPC) | Yahoo Finance | from 1990 | Realized volatility computed from daily log returns |
+| VIX | Yahoo Finance | from 1990 | 30-day implied volatility, the market's forecast and a benchmark |
+| VIX3M | Yahoo Finance | from 2006 | Term-structure slope feature |
+| VVIX | Yahoo Finance | from 2007 | Vol-of-vol feature |
 
-Reproduce the dataset with `python src/data.py`; the script never overwrites an existing snapshot (on a machine that already has one, a new pull goes to `data/pulls/<date>/`). The analysis uses a snapshot pulled on 2026-07-25, with values through 2026-07-23; the files are not in the repository, and their SHA-256 checksums are in `data/raw/SHA256SUMS`.
+Reproduce the dataset with `python src/data.py`. The script never overwrites an existing snapshot: on a machine that already has one, a new pull goes to `data/pulls/<date>/`. The analysis uses a snapshot pulled on 2026-07-25, with values through 2026-07-23. The files are not in the repository. Their SHA-256 checksums are in `data/raw/SHA256SUMS`.
 
-## Project roadmap
+## How the study is set up
 
-The project has two parts. **Part I is exploratory**: the data and the stylized facts of volatility, whose job is to motivate the design. **Part II is a pre-registered confirmatory study**: the evaluation protocol is fixed first (target, benchmarks, loss functions, validation scheme, success and abandon criteria); then two classical baselines and two machine-learning models are developed on the training set under it, compared out of sample once, and tested for economic value against the VIX. Modules 1–5 use the training set only; the evaluation set is examined for the first time in Module 6, and the final year of the sample only once, in Module 8.
+The project has two parts. **Part I is exploratory**: the data and the stylized facts of volatility, which motivate the design. **Part II is a pre-registered confirmatory study.** I froze the evaluation protocol before the comparison was run: the target, the benchmarks, the loss functions, the validation scheme, and the rules for success and for abandoning. Under that protocol I developed two classical baselines and two machine-learning models on the training set, compared them out of sample once, and tested them for economic value against the VIX.
 
-**Part I — Exploratory**
-- [x] **0. Setup** — environment, data acquisition, the train / evaluation / reserved split fixed before any analysis
-- [x] **1. EDA** — stylized facts of volatility on the training set: clustering, persistence, fat tails, IV vs RV
+One split date governs everything. Notebooks 01 to 05 use data through 2022-11-18 only. Every forecast of realized volatility is scored once, in notebook 06, on the same window: forecast origins 2022-11-21 to 2025-06-24, chosen so that every evaluation label ends before the test set begins.
 
-**Part II — Pre-registered confirmatory study**
-- [x] **2. Evaluation design** — forward-looking 21-day target, overlapping labels & purging, naive benchmarks (random walk, expanding mean, EWMA), loss functions (RMSE/MAE/QLIKE), pre-registered success criteria
-- [x] **3. Stationarity & ARIMA baseline** — ADF tests, ACF/PACF, order selection, diagnostics
-- [x] **4. GARCH family** — GARCH(1,1), GJR-GARCH (leverage effect), EGARCH
-- [x] **5. ML models** — HAR-RV as a direct 21-day forecast, regularized HAR, gradient boosting with point-in-time features (VIX, term structure, VVIX), each estimated by QLIKE, the loss that scores it, with its squared-error fit kept for comparison; an implied-vol ablation, and purged k-fold and nested-tuning robustness checks
-- [x] **6. Walk-forward evaluation** — rolling-origin comparison of every model against the benchmarks and the VIX: Diebold–Mariano tests, Mincer–Zarnowitz / encompassing regressions, forecast combinations, regime breakdown
-- [x] **7. Variance risk premium signal** — the registered trading rule (signal, costs, Sharpe ratio, drawdown) against selling variance every month; run on the EWMA forecast, as the abandon rule requires when no model meets the first verdict
-- [x] **8. Final assessment and writeup** — the frozen models scored once on the test set and on the months after the data snapshot (notebook 08); full research report ending in a deploy-or-reject verdict (`reports/report.md`)
-- [x] **9. Secondary analysis: the VIX level** — the registered forecasts of the VIX itself 21 trading days ahead (random walk, ARIMA, HAR on the VIX, gradient boosting), scored by RMSE and MAE on the evaluation set; settings carried over from Modules 3 and 5 and fixed before the single run
+The final twelve months of the sample are reserved. No analysis of Part II uses them until the frozen models are assessed on them once, in notebook 08. These later data are not untouched: before the protocol existed, exploratory statistics were computed on the full sample and two static forecasts were scored over a period that included them. The protocol discloses this. Notebook 08 also scores the frozen models once on the months after the data snapshot, which were downloaded for the first time on the day of that run.
 
-One split date governs everything: Modules 1–5 use data through 2022-11-18 only, and every forecast of realized volatility is scored once, in Module 6, on the same window — forecast origins 2022-11-21 to 2025-06-24, chosen so that every evaluation label ends before the test set begins. The final twelve months of the sample are reserved: no Part II analysis uses them until the frozen model set is assessed on them once, in Module 8, with the project's prior exposure to those dates disclosed in `reports/preregistration.md`. Module 8 also scores the frozen models once on the months after the data snapshot, which were downloaded for the first time on the day of that run. Module 9 is the registered secondary analysis of the VIX level, run once on the evaluation set after the primary analysis was written up; it is outside the verdicts. The reasoning behind every design choice is in `reports/decisions_log.md`; results worth remembering are in `reports/findings_log.md`; every model fit is logged in `reports/experiments.md`.
+Notebook 09 is the registered secondary analysis of the VIX level. It was run once on the evaluation set after the primary analysis was written up, and it is outside the verdicts.
+
+## Notebooks
+
+| Notebook | What it does |
+|---|---|
+| [`01_data_and_eda.ipynb`](notebooks/01_data_and_eda.ipynb) | Part I. The stylized facts of volatility on the training set: clustering, persistence, fat tails, implied against realized volatility |
+| [`02_evaluation_design.ipynb`](notebooks/02_evaluation_design.ipynb) | Part II starts here. The forward-looking 21-day target, overlapping labels and purging, the naive benchmarks (random walk, expanding mean, EWMA), the loss functions (RMSE, MAE, QLIKE) and the pre-registered success criteria |
+| [`03_stationarity_and_arima.ipynb`](notebooks/03_stationarity_and_arima.ipynb) | The ARIMA baseline: ADF tests, ACF and PACF, order selection, diagnostics |
+| [`04_garch.ipynb`](notebooks/04_garch.ipynb) | The GARCH family: GARCH(1,1), GJR-GARCH (leverage effect), EGARCH |
+| [`05_ml_models.ipynb`](notebooks/05_ml_models.ipynb) | HAR-RV as a direct 21-day forecast, regularized HAR, and gradient boosting with point-in-time features (VIX, term structure, VVIX). Each is estimated by QLIKE, the loss that scores it, with its squared-error fit kept for comparison. Also an implied-vol ablation, and purged k-fold and nested-tuning robustness checks |
+| [`06_walk_forward_evaluation.ipynb`](notebooks/06_walk_forward_evaluation.ipynb) | Rolling-origin comparison of every model against the benchmarks and the VIX: Diebold-Mariano tests, Mincer-Zarnowitz and encompassing regressions, forecast combinations, regime breakdown |
+| [`07_variance_risk_premium.ipynb`](notebooks/07_variance_risk_premium.ipynb) | The registered trading rule (signal, costs, Sharpe ratio, drawdown) against selling variance every month. It runs on the EWMA forecast, as the abandon rule requires when no model meets the first verdict |
+| [`08_final_assessment.ipynb`](notebooks/08_final_assessment.ipynb) | The frozen models scored once on the test set and on the months after the data snapshot |
+| [`09_vix_level_secondary.ipynb`](notebooks/09_vix_level_secondary.ipynb) | The registered forecasts of the VIX itself 21 trading days ahead (random walk, ARIMA, HAR on the VIX, gradient boosting), scored by RMSE and MAE on the evaluation set. The settings were carried over from notebooks 03 and 05 and fixed before the single run |
+
+The reasoning behind every design choice is in `reports/decisions_log.md`. Results worth remembering are in `reports/findings_log.md`. Every model fit is logged in `reports/experiments.md`.
 
 ## Repository structure
 
 ```
 notebooks/   numbered analysis notebooks (read in order)
-src/         reusable code: data acquisition, evaluation helpers, features, models, the walk-forward pipeline, the trading rule, the secondary analysis, shared figure style
-data/        raw and processed series (regenerate via src/data.py)
-reports/     findings & decisions logs, experiment ledger, pre-registration, figures, final writeup
+src/         shared code: data download, evaluation helpers, features, models, the walk-forward pipeline, the trading rule, the secondary analysis, figure style
+data/        raw and processed series (regenerate with src/data.py)
+reports/     the writeup, the pre-registration, the findings and decisions logs, the experiment ledger, figures
 ```
 
 ## Setup
