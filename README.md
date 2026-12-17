@@ -7,8 +7,8 @@ The last part of the study tests the trading question with the **variance risk p
 ## Result in brief
 
 - **Verdict: reject.** By the rules fixed in advance, the models are not shown to add forecasting value over a free benchmark. On the evaluation set (648 daily forecasts, 2022-11 to 2025-06) the three registered models had a QLIKE 23% to 34% below the EWMA's, and none of the gaps is statistically significant after the planned correction for six tests: the sample holds about 31 independent months.
-- **The VIX as quoted is biased, and rescaled it is as good as any model.** The models beat the raw VIX significantly over a calm test year and lost to it over the turbulent months that followed. The VIX rescaled for its upward bias is the only forecast in the top five in every sample.
-- **The trading test ran on the simple benchmark,** as the protocol required once no model had passed. Its timing rule lost money where selling variance every month earned a premium.
+- **The VIX as quoted is biased, and rescaled it is as good as any model.** The models beat the raw VIX significantly over a calm test year and lost to it over the turbulent months that followed. The VIX rescaled for its upward bias is the only one of the twenty forecasts in the top five in every sample.
+- **The trading test ran on the simple benchmark,** as the protocol required once no model had passed. Its timing rule lost money after costs (a Sharpe ratio of -0.51) where selling variance every month earned a premium (0.25). With 31 monthly positions neither ratio can be told apart from zero.
 - **Forecasting the VIX itself,** a registered secondary analysis that follows the brief's wording: one month ahead, ARIMA and a regression on the VIX's own history had about 11% lower RMSE than assuming no change, and gradient boosting about 11% higher. None of the differences in squared error is statistically significant.
 
 The full writeup is in [`reports/report.md`](reports/report.md). The protocol and its dated amendments are in [`reports/preregistration.md`](reports/preregistration.md).
