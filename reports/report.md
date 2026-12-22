@@ -84,7 +84,7 @@ The comparison is a pre-registered study. I froze the protocol (`reports/preregi
 Three facts about the training set motivate the design.
 
 - **Volatility is persistent and clusters.** Calm and turbulent periods come in runs, and the VIX's autocorrelation is still 0.56 at a lag of 63 trading days. This persistence is what makes forecasting volatility possible.
-- **Implied volatility sits above realized volatility.** The VIX averages about 4 points above realized volatility on the same day and is above it on 88% of days. Option buyers pay a premium for protection, the *variance risk premium*, so I expect the VIX to be biased upward as a forecast.
+- **Implied volatility sits above realized volatility.** The VIX averages about 4 points above the volatility realized over the following 21 days, the period it forecasts, and is above it on 85% of days. Measured on the same day the gap is the same size, so it is not a timing effect. Option buyers pay a premium for protection, the *variance risk premium*, so as a forecast the VIX is biased upward.
 - **Returns have fat tails and a longer left tail** (skewness -0.40, excess kurtosis 10.7). A seller of volatility collects a small premium most of the time and occasionally loses a great deal.
 
 ![VIX and realized volatility on the training set](figures/01_implied_vs_realized.png)
