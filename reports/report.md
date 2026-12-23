@@ -22,7 +22,7 @@ The project brief asked for forecasts of implied volatility. My target is *reali
 
 The protocol also registered a secondary analysis that follows the brief's wording: forecasts of the VIX itself 21 trading days ahead. I report it in Section 10, and no verdict depends on it.
 
-I use a horizon of 21 trading days because it matches the VIX's 30-calendar-day window. This means the models and the VIX forecast the same quantity.
+I use a horizon of 21 trading days because it is approximately the VIX's 30-calendar-day window: 21 trading days are 29 to 33 calendar days. This means the models and the VIX forecast about the same quantity.
 
 ## 2. Data
 
@@ -56,7 +56,7 @@ The sample is split by date, and the same split governs every analysis reported 
 
 QLIKE = *v*/*q* - ln(*v*/*q*) - 1, with *v* the realized variance and *q* the forecast variance.
 
-It is zero for a perfect forecast and lower is better. I chose it for two reasons. First, it penalizes forecasts that are too low more than forecasts that are too high, which is the costly error for someone selling options. Second, realized volatility is only a noisy measurement of true volatility, and QLIKE is one of the few measures whose ranking of forecasts survives that noise (Patton, 2011). RMSE, MAE and MAPE, the measures named in the brief, are reported beside it in the score tables.
+It is zero for a perfect forecast and lower is better. I chose it for two reasons. First, it penalizes forecasts that are too low more than forecasts that are too high, which is the costly error for someone selling options. Second, realized volatility is only a noisy measurement of true volatility, and every forecast is scored against that noisy number. QLIKE is one of the few measures whose ranking of forecasts survives that noise (Patton, 2011). This means that the forecast that would win against true volatility also wins, on average, against the noisy measurement. RMSE, MAE and MAPE, the measures named in the brief, do not have this property (notebook 02, Part 4). They are reported beside QLIKE in the score tables.
 
 ## 4. Rules Fixed in Advance
 
@@ -64,7 +64,7 @@ The comparison is a pre-registered study. I froze the protocol (`reports/preregi
 
 **Design.** I fix each model's settings on the training set. In the evaluation set the model is refit every 21 trading days on all data available at that date, and it makes a forecast every day in between.
 
-**Primary models.** I test three models formally: EGARCH, HAR-RV and gradient boosting. Each is tested against the EWMA and against the VIX. That is six tests in all, with the Holm correction for making six tests instead of one. Everything else is reported as description.
+**Primary models.** I test three models formally: EGARCH, HAR-RV and gradient boosting. Each is tested against the EWMA and against the VIX. That is six tests in all, with the Holm correction for making six tests instead of one. Six tests give six chances of a lucky result, so Holm's method adjusts the p-values: the smallest is multiplied by 6, the next by 5, and so on down to 1. The adjusted values never decrease from the smallest raw p-value to the largest, and they are capped at 1. Everything else is reported as description.
 
 **Four verdicts.**
 
@@ -77,19 +77,19 @@ The comparison is a pre-registered study. I froze the protocol (`reports/preregi
 
 **Power, stated in advance.** A calculation on the training set showed that with about 31 independent months I could detect only large gaps: about 30% of the benchmark's QLIKE between two naive forecasts and 57% to 68% in comparisons with the VIX. So the protocol says that a result that is not significant is reported with its confidence interval and is not read as proof of no difference.
 
-**Amendments.** Three dated amendments followed the freeze. On 2026-11-29, before any machine-learning model was fit, I added a second way of cross-validating (purged k-fold) as a robustness check. I made two more on 2026-12-05, after model development and before the evaluation run. (1) Every model that is estimated at the 21-day horizon is trained by minimizing QLIKE, the measure it is scored on, instead of squared error. The earlier fits are kept in the score tables for comparison. (2) A follow-up check scheduled for 2027, on forecasts made after the freeze, was replaced by a one-time check, in notebook 08, on the months after the data snapshot, which were never downloaded during the study. A dated note of 2026-12-06, written before notebook 08 was run, corrects the snapshot's dates: the files were created on 2026-07-25, not 2026-07-24, and their last values are dated 2026-07-23 (2026-07-17 for the VIX3M). It changes no rule and no result. A second note of the same date, written before notebook 09 was run, fixes the settings of the secondary analysis of the VIX level (Section 10).
+**Amendments.** Three dated amendments followed the freeze. On 2026-11-29, before any machine-learning model was fit, I added a second way of cross-validating (purged k-fold, described in Section 6.3) as a robustness check. I made two more on 2026-12-05, after model development and before the evaluation run. (1) Every model that is estimated at the 21-day horizon is trained by minimizing QLIKE, the measure it is scored on, instead of squared error. The earlier fits are kept in the score tables for comparison. (2) A follow-up check scheduled for 2027, on forecasts made after the freeze, was replaced by a one-time check, in notebook 08, on the months after the data snapshot, which were never downloaded during the study. The protocol gives the reason: the project is finalized in December 2026 and is not updated afterwards. A dated note of 2026-12-06, written before notebook 08 was run, corrects the snapshot's dates: the files were created on 2026-07-25, not 2026-07-24, and their last values are dated 2026-07-23 (2026-07-17 for the VIX3M). It changes no rule and no result. A second note of the same date, written before notebook 09 was run, fixes the settings of the secondary analysis of the VIX level (Section 10).
 
 ## 5. Exploratory Analysis (Notebook 01)
 
 Three facts about the training set motivate the design.
 
 - **Volatility is persistent and clusters.** Calm and turbulent periods come in runs, and the VIX's autocorrelation is still 0.56 at a lag of 63 trading days. This persistence is what makes forecasting volatility possible.
-- **Implied volatility sits above realized volatility.** The VIX averages about 4 points above the volatility realized over the following 21 days, the period it forecasts, and is above it on 85% of days. Measured on the same day the gap is the same size, so it is not a timing effect. Option buyers pay a premium for protection, the *variance risk premium*, so as a forecast the VIX is biased upward.
+- **Implied volatility sits above realized volatility.** The VIX averages about 4 points above the volatility realized over the following 21 days, roughly the period it forecasts, and is above it on 85% of days. Measured on the same day the gap is the same size, so it is not a timing effect. Option buyers pay a premium for protection, the *variance risk premium*, so as a forecast the VIX is biased upward.
 - **Returns have fat tails and a longer left tail** (skewness -0.40, excess kurtosis 10.7). A seller of volatility collects a small premium most of the time and occasionally loses a great deal.
 
 ![VIX and realized volatility on the training set](figures/01_implied_vs_realized.png)
 
-*The VIX and realized volatility, 1990-2022. Top: as observed on the same date. Bottom: the VIX against the volatility realized over the following 21 days, which is what it forecasts.*
+*The VIX and realized volatility, 1990-2022. Top: as observed on the same date. Bottom: the VIX against the volatility realized over the following 21 days, roughly the period it forecasts.*
 
 ## 6. Models
 
@@ -97,18 +97,18 @@ Three facts about the training set motivate the design.
 
 ARIMA models a series as a combination of its own past values and past forecast errors. I fit it to the logarithm of realized volatility, which is closer to symmetric.
 
-- **Stationarity.** The two tests disagree. The ADF test rejects a unit root, which argues against differencing. The KPSS test inside the order-selection routine has the opposite null hypothesis, and it rejects stationarity (statistic 1.80 against a 5% critical value of 0.46), which argues for differencing. Both results are common for a very persistent series. I differenced the series once, following the routine's choice.
-- **Order selection.** The default stepwise search stopped at ARIMA(3,1,3) with nearly cancelling terms. An exhaustive search over about 120 candidates chose ARIMA(6,1,7) by AIC.
+- **Stationarity.** The two tests disagree. A series with a unit root behaves like a random walk: a shock moves its level for good, and there is no mean to return to. The ADF test rejects a unit root, which argues against differencing. The KPSS test inside the order-selection routine has the opposite null hypothesis, and it rejects stationarity (statistic 1.80 against a 5% critical value of 0.46), which argues for differencing. Both results are common for a very persistent series. I differenced the series once, following the routine's choice.
+- **Order selection.** The default stepwise search stopped at ARIMA(3,1,3). Its AR and MA coefficients nearly mirrored each other, a sign that they may cancel. An exhaustive search over about 120 candidates chose ARIMA(6,1,7) by AIC.
 - **Diagnostics.** The residuals keep a little linear autocorrelation (Ljung-Box p = 0.034) and clear volatility clustering. ARIMA does not model that clustering, which is why I move to the GARCH family.
 - **Forecasts.** The forecast path flattens within about two to three weeks, so on its own ARIMA has little to say about a full month ahead.
 
 ### 6.2 GARCH Family (Notebook 04)
 
-GARCH models the variance of daily returns directly: today's variance depends on yesterday's variance and yesterday's squared return. I fit three versions by maximum likelihood.
+GARCH models the variance of daily returns directly: today's variance is a constant plus a weight on yesterday's squared return and a weight on yesterday's variance. I fit three versions by maximum likelihood.
 
-- **GARCH(1,1):** persistence 0.986, so a shock to variance fades slowly (half-life about 49 days).
+- **GARCH(1,1):** persistence 0.986. The persistence is the sum of the two weights. Each day further ahead, the expected gap between the variance and its long-run level is multiplied by it. So a shock to variance fades slowly (half-life about 49 days).
 - **GJR-GARCH and EGARCH** let falls in the index raise variance more than rises of the same size (the leverage effect). Both find it, strongly.
-- **Selection.** EGARCH has the lowest AIC of the three, so I named it the family's primary model before the evaluation. I make a 21-day forecast by simulating 1,000 return paths and computing the target on each.
+- **Selection.** EGARCH has the lowest AIC of the three, so I named it the family's primary model before the evaluation. The `arch` library offers no analytic multi-step forecast for EGARCH (notebook 04, Part 8), so I make a 21-day forecast by simulating 1,000 return paths and computing the target on each.
 
 ### 6.3 Machine-Learning Models (Notebook 05)
 
@@ -118,9 +118,9 @@ These models are trained directly on the target. The features are known on day *
 - **Lasso-HAR:** the same with eight windows and a penalty that can drop the ones that do not help.
 - **Gradient boosting:** many small decision trees added together, on 13 features. Four of them are implied-vol features, which come from option prices: the VIX, the VIX minus realized volatility, the VIX3M - VIX slope and the VVIX. A second version without the implied-vol features measures how much they contribute.
 
-I chose the settings by cross-validation that only ever trains on earlier data and tests on later data, with the 21-row gap described above. Two further checks guard against fooling myself. First, the choice of settings is nested inside each training fold. Choosing them on the rows that are then scored made boosting look 16% better than it was. Second, I rechecked the ranking under a second way of cutting the data, purged k-fold.
+I chose the settings by cross-validation that only ever trains on earlier data and tests on later data, with the 21-row gap described above. The protocol gives the reason for forward-only folds: every model-selection decision needs forecasts that were available at each date. Two further checks guard against fooling myself. First, the choice of settings is nested inside each training fold: the settings are chosen again inside each fold, from its training rows only. Choosing them on the rows that are then scored made boosting look 16% better than it was. Second, I rechecked the ranking under a second way of cutting the data, purged k-fold. It splits the training set into five blocks and scores each block with a model trained on the other four, before and after it. The training rows near the block's edges are removed, so that no information leaks across them.
 
-On the training set, out of fold, the VIX had the lowest QLIKE (0.421), ahead of HAR-RV (0.464), Lasso-HAR (0.497) and boosting (0.526). The EWMA scored 0.592. So no model beat the VIX in development.
+The models are compared on out-of-fold predictions. An out-of-fold prediction for a row comes from a model that did not train on that row. In the forward-only folds, that model trained only on earlier rows. On the training set, out of fold, the VIX had the lowest QLIKE (0.421), ahead of HAR-RV (0.464), Lasso-HAR (0.497) and boosting (0.526). The EWMA scored 0.592. So no model beat the VIX in development.
 
 ### 6.4 Two Further Forecasts
 
@@ -154,7 +154,7 @@ I ran notebook 06 once for the results, from committed code, and changed no code
 | Random walk | benchmark | 0.4295 | 8.35 | 5.07 | 33.4% |
 | ARIMA(6,1,7), maximum-likelihood fit | comparison | 0.4356 | 8.45 | 5.05 | 33.3% |
 
-*648 forecasts, 2022-11-21 to 2025-06-24, sorted by QLIKE. RMSE and MAE are in vol points. "Comparison" rows are the fits the models had before the amendment of 2026-12-05. GJR-GARCH and GARCH(1,1) are not named in the protocol; they were added as descriptive rows before the run.*
+*648 forecasts, 2022-11-21 to 2025-06-24, sorted by QLIKE. Lower is better for all four measures. RMSE and MAE are in vol points. "Comparison" rows are the fits the models had before the amendment of 2026-12-05. GJR-GARCH and GARCH(1,1) are not named in the protocol; they were added as descriptive rows before the run.*
 
 **The verdicts.**
 
@@ -164,9 +164,11 @@ I ran notebook 06 once for the results, from committed code, and changed no code
 | Gradient boosting | 28.1% | 0.33 | 6.6% | 0.98 | -0.25 (0.23) |
 | HAR-RV | 22.7% | 0.34 | -0.4% | 0.98 | -0.07 (0.40) |
 
+*The "p, corrected" columns hold the p-values after the Holm correction for the six tests. The last column is the model's weight in the regression of verdict 3, with its p-value in brackets. Either sign would meet verdict 3 if it were significant. A negative weight means that the model's departures from the VIX tend to point the wrong way (notebook 06, Part 6).*
+
 All three models clear the 10% threshold against the EWMA and none clears the test, so **no model meets verdict 1**. None meets verdict 2 or verdict 3. So by the abandon rule the trading test runs on the EWMA, and the study's verdict is **reject**.
 
-**Why large gaps are not significant.** EGARCH's 34% advantage over the EWMA has a p-value of 0.020 on its own and 0.12 after the correction for six tests. The 95% interval for the gap is wide (-0.23 to -0.02 in QLIKE units, against a benchmark level of 0.37). The second figure below shows the reason. Until June 2024 every model was level with the EWMA or behind it. The whole advantage was earned around the volatility spike of August 2024 and in the first half of 2025. A difference that rests on two episodes cannot be separated from chance with 31 independent months. This was the risk the power calculation had flagged.
+**Why large gaps are not significant.** EGARCH's 34% advantage over the EWMA has a p-value of 0.020 on its own and 0.12 after the correction for six tests. The 95% interval for the gap is for the single test, before the correction, so it goes with the p-value of 0.020 and excludes zero. The interval is wide (-0.23 to -0.02 in QLIKE units, against a benchmark level of 0.37). The second figure below shows the reason. Until June 2024 every model was level with the EWMA or behind it. The whole advantage was earned around the volatility spike of August 2024 and in the first half of 2025. A difference that rests on two episodes cannot be separated from chance with 31 independent months. This was the risk the power calculation had flagged.
 
 ![Forecasts against the target on the evaluation set](figures/06_forecasts_vs_target.png)
 
@@ -180,19 +182,19 @@ All three models clear the 10% threshold against the EWMA and none clears the te
 
 **The verdict against the EWMA depends on which GARCH model was named.** EGARCH and GJR-GARCH are 1.6% apart in QLIKE. If I had named GJR-GARCH in place of EGARCH, its corrected p-value would be about 0.035 and verdict 1 would be met. If I had named all three GARCH models, it would be about 0.058. I chose EGARCH on training data (lowest AIC) before the evaluation, so the registered result stands. So against the EWMA the GARCH family is at the border of significance. The answer on the VIX does not depend on the choice: neither model beats it (p = 0.135 and 0.163 before correction) or adds information beyond it.
 
-**The VIX.** As quoted, the VIX is tenth of twenty on QLIKE and second to last on MAE, because it sits above realized volatility most of the time. Rescaled, it is in the top five on every measure. In the regressions behind verdict 3 the VIX keeps a significant weight beside 14 of the 17 forecasts, and there the other forecast's weight is negative and not significant. The exceptions are EGARCH, GJR-GARCH and the estimated combination. Beside EGARCH the weights are 1.08 for EGARCH and -0.12 for the VIX, and neither is significant. In the other direction, adding the implied-vol features to a least-squares HAR-RV lowers its RMSE from 6.99 to 6.28, a significant improvement (Clark-West test, p = 0.008). So option prices improve a forecast built from past volatility, and no single model built from past volatility is shown to improve on option prices. One secondary result points the other way. A combination with about half its weight on EGARCH and half on the VIX had a QLIKE 10.7% below the VIX's (p = 0.012 before correction, about 0.26 once corrected for the 22 comparisons reported). I would test this on new data before I call it a finding.
+**The VIX.** As quoted, the VIX is tenth of twenty on QLIKE and second to last on MAE, because it sits above realized volatility most of the time. Rescaled, it is in the top five on every measure. In the regressions behind verdict 3 the VIX keeps a significant weight beside 14 of the 17 forecasts, and there the other forecast's weight is negative and not significant. The exceptions are EGARCH, GJR-GARCH and the estimated combination. Beside EGARCH the weights are 1.08 for EGARCH and -0.12 for the VIX, and neither is significant. In the other direction, adding the implied-vol features to a least-squares HAR-RV lowers its RMSE from 6.99 to 6.28, a significant improvement (Clark-West test, one-sided p = 0.008). The Clark-West test compares a model with a larger model that contains it. It corrects for the estimation noise that the extra coefficients add to the larger model's squared error. So option prices improve a forecast built from past volatility, and no single model built from past volatility is shown to improve on option prices. One secondary result points the other way. A combination with about half its weight on EGARCH and half on the VIX had a QLIKE 10.7% below the VIX's (p = 0.012 before correction, about 0.26 once corrected for the 22 comparisons reported). I would test this on new data before I call it a finding.
 
-**Training on the scoring measure helped a little, and not significantly.** Each of the five forecasts trained by QLIKE scored better on QLIKE than its earlier fit (by 1% to 2% for HAR-RV, Lasso-HAR and boosting, 9% for the calibrated VIX and 21% for ARIMA). None of the differences is statistically significant.
+**Training on the scoring measure helped a little, and not significantly.** Each of the five forecasts trained by QLIKE scored better on QLIKE than its earlier fit (by 1% to 2% for HAR-RV, Lasso-HAR and boosting, 9% for the calibrated VIX and 21% for ARIMA). None of the differences is statistically significant. For boosting the two fits also differ in estimator, not only in loss (notebook 05, Part 6).
 
 **When the models help.** In the calm period from November 2022 to the end of 2023 the EWMA beat all three primary models. EGARCH's lead comes from days when the VIX is above its one-year median. On calm days the calibrated VIX and boosting are the best of the eleven forecasts in that split.
 
-**Calibration.** EGARCH, the calibrated VIX and the estimated combination pass a test of unbiasedness (Mincer-Zarnowitz), and every other forecast fails it. HAR-RV, Lasso-HAR, boosting, GARCH(1,1) and ARIMA overreact: they forecast high volatility after a spike has already happened. Also the 95% intervals simulated by the GARCH models contained the outcome about 90% of the time overall and only 64% to 78% of the time in the first half of 2025.
+**Calibration.** EGARCH, the calibrated VIX and the estimated combination pass a test of unbiasedness (Mincer-Zarnowitz), and every other forecast fails it. The test regresses realized variance on the forecast variance and asks whether the intercept is 0 and the slope is 1, jointly. HAR-RV, Lasso-HAR, boosting, GARCH(1,1) and ARIMA overreact: they forecast high volatility after a spike has already happened. Also the 95% intervals simulated by the GARCH models contained the outcome about 90% of the time overall and only 64% to 78% of the time in the first half of 2025. The paths are simulated with the parameters of the latest refit held fixed, so the intervals carry the uncertainty of future shocks only, not the uncertainty of the estimates.
 
 ## 8. Trading Test (Notebook 07)
 
 Under the abandon rule the registered trading rule ran on the EWMA forecast, not on a model. So this section says nothing for or against the models as trading signals.
 
-**The rule.** Every 21 trading days (a "month" below; 31 months in all) the rule takes one position in a one-month variance swap struck at the VIX. It sells variance when the VIX is high relative to the forecast (the gap between implied and forecast variance is above its median on the training set). It buys when the forecast is above the VIX, and it stays flat otherwise. I charge a cost of 0.65 vol points on every position, which is half the median bid-ask spread of one-month variance swap rates reported by Van Tassel (2022). Profit and loss is in variance points (vol points squared). For example, selling at a VIX of 20 and realizing a volatility of 15 earns 400 - 225 = 175 before costs.
+**The rule.** Every 21 trading days (a "month" below; 31 months in all) the rule takes one position in a one-month variance swap struck at the VIX. A variance swap is a contract on the variance the index realizes over a fixed period: the seller receives the strike agreed at the start and pays the realized variance at the end. The rule sells variance when the VIX is high relative to the forecast (the gap between implied and forecast variance is above its median on the training set). The protocol gives the reason for the median: the gap is positive on most days because of the variance risk premium, so selling whenever it is positive would mean selling almost every month. The rule buys when the forecast is above the VIX, and it stays flat otherwise. I charge a cost of 0.65 vol points on every position, which is half the median bid-ask spread of one-month variance swap rates reported by Van Tassel (2022). Profit and loss is in variance points (vol points squared). For example, selling at a VIX of 20 and realizing a volatility of 15 earns 400 - 225 = 175 before costs.
 
 | Strategy | Positions | Total P&L | Sharpe ratio | Months with a gain | Worst month |
 |---|---|---|---|---|---|
@@ -215,7 +217,7 @@ Under the abandon rule the registered trading rule ran on the EWMA forecast, not
 
 I rolled the frozen models once through two samples that no earlier notebook used. The verdicts were fixed on the evaluation set, so these results are for comparison, and I report them whatever they show.
 
-- **The test set:** 229 daily forecasts from 2025-07-25 to 2026-06-23, about 11 independent months, in a calm year.
+- **The test set:** 229 daily forecasts from 2025-07-25 to 2026-06-23, about 11 independent months, in a calm year. Its dates had been looked at in early drafts, before the protocol existed: the exploratory tests and plots were computed on the full sample, and two static forecasts were scored over a period that includes them (Section 4).
 - **The later observations:** 73 forecasts from 2026-07-24 to 2026-11-04, three to four independent months, in a turbulent stretch. Their outcomes were downloaded for the first time on the day of the run, so they are the only data in the study that had never been examined. The download changed no earlier value.
 
 | Forecast | Evaluation set | Test set | Later observations | Test set and later |
@@ -247,13 +249,13 @@ I cannot compare levels across samples, because they depend on how turbulent the
 
 **What held up.** Two forecasts are in the top six in all three samples: the calibrated VIX (5th, 3rd, 3rd) and boosting (6th, 5th, 6th), whose two most important inputs are the VIX and the slope of its term structure. The EWMA, the random walk and ARIMA by maximum likelihood are in the bottom four in all three. GJR-GARCH went from 1st to 4th to 10th, and EGARCH from 2nd to 7th to 7th.
 
-**The estimation amendment.** Fitting by QLIKE was the better choice in every sample for ARIMA, HAR-RV and Lasso-HAR, by a wide margin only for ARIMA. For boosting it was better in two samples and significantly worse on the test set, where the squared-error fit has the lowest QLIKE of all twenty forecasts (0.126 against 0.165, p = 0.0065).
+**The estimation amendment.** Fitting by QLIKE was the better choice in every sample for ARIMA, HAR-RV and Lasso-HAR, by a wide margin only for ARIMA. For boosting, whose two fits also differ in estimator (Section 7), it was better in two samples and significantly worse on the test set, where the squared-error fit has the lowest QLIKE of all twenty forecasts (0.126 against 0.165, p = 0.0065).
 
 **Bias and trading on the test set.** No forecast passes the test of unbiasedness there. The forecasts jump after a spike, and volatility then fell back. Beside the VIX every model's coefficient is significant and negative, so the models add no positive information to it. The trading rule on the EWMA earned 1,188 variance points in 11 months, against 1,591 for selling every month, which gained in 10 of the 11.
 
 ## 10. Secondary Analysis: Forecasting the VIX (Notebook 09)
 
-The brief asked for forecasts of implied volatility, and the protocol registered them as a secondary analysis: the VIX itself 21 trading days ahead, from a random walk, ARIMA, a HAR-style regression on the VIX and gradient boosting, scored by RMSE and MAE on the evaluation set. The protocol named the models, the scoring, the window and the rolling framework. I carried the models' settings over from the primary analysis by rule (the order search of notebook 03, the features and grid of notebook 05), fixed them in a dated note, and chose them on the training set inside a notebook that I ran once. (I executed notebooks 06 and 09 a second time on 2026-12-09 to correct two figure labels. Every printed number is identical.)
+The brief asked for forecasts of implied volatility, and the protocol registered them as a secondary analysis: the VIX itself 21 trading days ahead, from a random walk, ARIMA, a HAR-style regression on the VIX and gradient boosting, scored by RMSE and MAE on the evaluation set. The protocol named the models, the scoring, the window and the rolling framework. I carried the models' settings over from the primary analysis by rule (the order search of notebook 03, the features and grid of notebook 05). I fixed them in a dated note. Every choice was then made on the training set, inside a notebook that I ran once. (I executed notebooks 06 and 09 a second time on 2026-12-09 to correct two figure labels. Every printed number is identical.)
 
 | Forecast | RMSE | MAE | MAPE | RMSE against the random walk |
 |---|---|---|---|---|
@@ -271,7 +273,7 @@ The brief asked for forecasts of implied volatility, and the protocol registered
 - **The two models built on the VIX's own history did better than "no change", and boosting did worse.** ARIMA and the HAR regression had about 11% lower RMSE than the random walk, and boosting about 11% higher.
 - **The differences in squared error are not statistically significant.** In a Diebold-Mariano test on squared errors against the random walk the p-values are 0.23 for ARIMA, 0.11 for HAR and 0.33 for boosting, uncorrected. I did not test absolute errors. The test was not registered for this analysis. I added it before the run as a description. As in the rest of the study, the sample holds about 31 independent months.
 - **Where the difference shows.** In the figure, after the spikes of August 2024 and April 2025 the random walk carries the spiked level forward, while the VIX a month later had fallen back. ARIMA and HAR forecast part of that fall. No forecast anticipated either spike.
-- **How far to trust it.** The chosen ARIMA order is at the edge of the search, a much smaller order is within 5 AIC points of it, and 12 of its 31 refits reported a convergence warning. I fixed the settings after the primary results were known. The result changes no verdict.
+- **How far to trust it.** The chosen ARIMA order is at the edge of the search (10 MA terms, the largest allowed), a much smaller order is within 5 AIC points of it, and 12 of its 31 refits reported a convergence warning. I fixed the settings after the primary results were known. The result changes no verdict.
 
 ## 11. Conclusion
 
