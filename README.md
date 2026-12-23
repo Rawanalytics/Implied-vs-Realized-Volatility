@@ -8,7 +8,7 @@ The last part of the study tests the trading question with the **variance risk p
 
 - **Verdict: reject.** By the rules fixed in advance, the models are not shown to add forecasting value over a free benchmark. The benchmark is the EWMA, a simple rule that averages recent squared returns with fading weights. On the evaluation set (648 daily forecasts, 2022-11 to 2025-06) the three registered models (EGARCH, HAR-RV and gradient boosting) had a QLIKE 23% to 34% below the EWMA's. QLIKE is the project's main error measure; lower is better. To pass the first of four registered verdicts, a model's gap must be at least 10% and statistically significant. None of the gaps is significant after the planned correction for six tests: the sample holds about 31 independent months.
 - **The VIX as quoted is biased, and rescaled it is as good as any model.** The models beat the raw VIX significantly over a calm test year and lost to it over the turbulent months that followed. The VIX rescaled for its upward bias by a line fit on past data is the only one of the twenty forecasts in the top five on QLIKE in every sample.
-- **The trading test ran on the simple benchmark,** as the protocol required once no model had passed. Selling variance is a one-month bet that realized variance will come in below the variance implied by the VIX. The test's timing rule lost money after costs (a Sharpe ratio of -0.51) where selling variance every month earned a premium (a Sharpe ratio of 0.25). The Sharpe ratio is the mean monthly profit over its standard deviation, annualized. With 31 months neither ratio can be told apart from zero.
+- **The trading test ran on the simple benchmark,** as the protocol required once no model had passed. Selling variance is a one-month bet that realized variance will come in below the variance implied by the VIX. After costs the test's timing rule lost money (a Sharpe ratio of -0.51) where selling variance every month earned a premium (a Sharpe ratio of 0.25). The rule also lost before costs. The Sharpe ratio is the mean monthly profit over its standard deviation, annualized. With 31 months neither ratio can be told apart from zero.
 - **Forecasting the VIX itself,** a registered secondary analysis, follows the wording of the project brief, which asked for forecasts of implied volatility. One month ahead, ARIMA and a regression on the VIX's own history had about 11% lower RMSE (root mean squared error, in VIX points) than assuming no change, and gradient boosting about 11% higher. None of the differences in squared error is statistically significant.
 
 The full writeup is in [`reports/report.md`](reports/report.md). The protocol and its dated amendments are in [`reports/preregistration.md`](reports/preregistration.md).
@@ -22,7 +22,7 @@ The full writeup is in [`reports/report.md`](reports/report.md). The protocol an
 | VIX3M | Yahoo Finance | from 2006 | Term-structure slope feature |
 | VVIX | Yahoo Finance | from 2007 | Vol-of-vol feature |
 
-Reproduce the dataset with `python src/data.py`. The script never overwrites an existing snapshot: on a machine that already has one, a new pull goes to `data/pulls/<date>/`. The analysis uses a snapshot pulled on 2026-07-25, with values through 2026-07-23 (2026-07-17 for the VIX3M). The files are not in the repository. Their SHA-256 checksums are in `data/raw/SHA256SUMS`.
+`python src/data.py` downloads the four series. The script never overwrites an existing snapshot: on a machine that already has one, a new pull goes to `data/pulls/<date>/`. The analysis uses a snapshot pulled on 2026-07-25, with values through 2026-07-23 (2026-07-17 for the VIX3M). The files are not in the repository. Their SHA-256 checksums are in `data/raw/SHA256SUMS`. A new download runs to the day it is made, so it has more rows than that snapshot and its files do not match the checksums.
 
 ## How the study is set up
 
@@ -32,7 +32,7 @@ One split date governs everything. Notebooks 01 to 05 use data through 2022-11-1
 
 The final twelve months of the sample, the test set, are reserved. No analysis of Part II uses them until the frozen models are assessed on them once, in notebook 08. These later data, like the evaluation set, are not untouched: before the protocol existed, exploratory statistics were computed on the full sample and two static forecasts were scored over a period that included both. The protocol discloses this. Notebook 08 also scores the frozen models once on the months after the data snapshot, which were downloaded for the first time on the day of that run.
 
-Notebook 09 is the registered secondary analysis of the VIX level. It was run once on the evaluation set after the primary analysis was written up, and it is outside the verdicts.
+Notebook 09 is the registered secondary analysis of the VIX level. It was run once for its results, on the evaluation set, after the primary analysis was written up, and it is outside the verdicts.
 
 ## Notebooks
 
@@ -48,14 +48,14 @@ Notebook 09 is the registered secondary analysis of the VIX level. It was run on
 | [`08_final_assessment.ipynb`](notebooks/08_final_assessment.ipynb) | The frozen models scored once on the test set and on the months after the data snapshot |
 | [`09_vix_level_secondary.ipynb`](notebooks/09_vix_level_secondary.ipynb) | The registered forecasts of the VIX itself 21 trading days ahead (random walk, ARIMA, HAR on the VIX, gradient boosting), scored by RMSE and MAE on the evaluation set. The settings were carried over from notebooks 03 and 05 and fixed before the single run |
 
-The reasoning behind every design choice is in `reports/decisions_log.md`. Results worth remembering are in `reports/findings_log.md`. Every model fit is logged in `reports/experiments.md`.
+The reasoning behind the main design choices is in `reports/decisions_log.md`. Results worth remembering are in `reports/findings_log.md`. Every model fit is logged in `reports/experiments.md`.
 
 ## Repository structure
 
 ```
 notebooks/   numbered analysis notebooks (read in order)
 src/         shared code: data download, evaluation helpers, features, models, the walk-forward pipeline, the trading rule, the secondary analysis, figure style
-data/        raw and processed series (regenerate with src/data.py)
+data/        raw series, downloaded with src/data.py (only their checksums are in the repository)
 reports/     the writeup, the pre-registration, the findings and decisions logs, the experiment ledger, figures
 ```
 
