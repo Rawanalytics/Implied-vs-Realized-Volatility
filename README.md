@@ -26,7 +26,7 @@ Reproduce the dataset with `python src/data.py`. The script never overwrites an 
 
 ## How the study is set up
 
-The project has two parts. **Part I is exploratory**: the data and the stylized facts of volatility, which motivate the design. **Part II is a pre-registered confirmatory study.** I froze the evaluation protocol before the comparison was run: the target, the benchmarks, the loss functions, the validation scheme, and the rules for success and for abandoning. Under that protocol I developed two classical baselines and two machine-learning models on the training set, compared them out of sample once, and then ran the registered trading test. No model had passed, so by the protocol's rule that test used the benchmark's forecast.
+The project has two parts. **Part I is exploratory**: the data and the well-known patterns of returns and volatility, which motivate the design. **Part II is a pre-registered confirmatory study.** I froze the evaluation protocol before the comparison was run: the target, the benchmarks, the loss functions, the validation scheme, and the rules for success and for abandoning. Under that protocol I developed two classical baselines and two machine-learning models on the training set, compared them out of sample once, and then ran the registered trading test. No model had passed, so by the protocol's rule that test used the benchmark's forecast.
 
 One split date governs everything. Notebooks 01 to 05 use data through 2022-11-18 only. Every forecast of realized volatility is scored once, in notebook 06, on the same window: forecast origins 2022-11-21 to 2025-06-24, chosen so that every evaluation label ends before the test set begins.
 
@@ -38,7 +38,7 @@ Notebook 09 is the registered secondary analysis of the VIX level. It was run on
 
 | Notebook | What it does |
 |---|---|
-| [`01_data_and_eda.ipynb`](notebooks/01_data_and_eda.ipynb) | Part I. The stylized facts of volatility on the training set: clustering, persistence, fat tails, implied against realized volatility |
+| [`01_data_and_eda.ipynb`](notebooks/01_data_and_eda.ipynb) | Part I. Well-known patterns of returns and volatility on the training set: clustering, persistence, fat tails, implied against realized volatility |
 | [`02_evaluation_design.ipynb`](notebooks/02_evaluation_design.ipynb) | Part II starts here. The forward-looking 21-day target, overlapping labels and purging, the naive benchmarks (random walk, expanding mean, EWMA), the loss functions (RMSE, MAE, QLIKE) and the pre-registered success criteria |
 | [`03_stationarity_and_arima.ipynb`](notebooks/03_stationarity_and_arima.ipynb) | The ARIMA baseline: ADF tests, ACF and PACF, order selection, diagnostics |
 | [`04_garch.ipynb`](notebooks/04_garch.ipynb) | The GARCH family: GARCH(1,1), GJR-GARCH (leverage effect), EGARCH |
