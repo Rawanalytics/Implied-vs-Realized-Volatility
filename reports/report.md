@@ -298,7 +298,7 @@ The brief asked for forecasts of implied volatility, and the protocol registered
 - **The trading test is a proxy:** variance swaps struck at the VIX with an assumed cost, with no executable quotes, margin or hedging.
 - **Choice of the GARCH model.** I named EGARCH by AIC, which measures one-day fit inside the training set. Choosing by 21-day out-of-fold QLIKE, as I did for the machine-learning models, would have matched the study's own yardstick. Verdict 1 is sensitive to this choice (Section 7).
 - **Model scope.** Normal shocks in the GARCH models, no neural networks, no regime-switching or stochastic-volatility models, no data beyond prices and implied-volatility indices.
-- **The secondary analysis of the VIX level had its settings fixed late.** The protocol named its models, its scoring, the window and the rolling framework, and none of the models' settings. I carried them over from the primary analysis by rule and committed them before its single run, but after the primary results were known. It is outside the four verdicts by design.
+- **The secondary analysis of the VIX level had its settings fixed late.** The protocol named its models, its scoring, the window and the rolling framework, and none of the models' settings. I carried them over from the primary analysis by rule and committed them before its run, but after the primary results were known. It is outside the four verdicts by design.
 
 ## 13. References
 

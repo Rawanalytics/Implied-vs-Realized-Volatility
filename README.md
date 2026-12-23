@@ -46,7 +46,7 @@ Notebook 09 is the registered secondary analysis of the VIX level. It was run on
 | [`06_walk_forward_evaluation.ipynb`](notebooks/06_walk_forward_evaluation.ipynb) | Rolling-origin comparison of every model against the benchmarks and the VIX: Diebold-Mariano tests, Mincer-Zarnowitz and encompassing regressions, forecast combinations, regime breakdown |
 | [`07_variance_risk_premium.ipynb`](notebooks/07_variance_risk_premium.ipynb) | The registered trading rule (signal, costs, Sharpe ratio, drawdown) against selling variance every month. It runs on the EWMA forecast, as the abandon rule requires when no model meets the first verdict |
 | [`08_final_assessment.ipynb`](notebooks/08_final_assessment.ipynb) | The frozen models scored once on the test set and on the months after the data snapshot |
-| [`09_vix_level_secondary.ipynb`](notebooks/09_vix_level_secondary.ipynb) | The registered forecasts of the VIX itself 21 trading days ahead (random walk, ARIMA, HAR on the VIX, gradient boosting), scored by RMSE and MAE on the evaluation set. The settings were carried over from notebooks 03 and 05 and fixed before the single run |
+| [`09_vix_level_secondary.ipynb`](notebooks/09_vix_level_secondary.ipynb) | The registered forecasts of the VIX itself 21 trading days ahead (random walk, ARIMA, HAR on the VIX, gradient boosting), scored by RMSE and MAE on the evaluation set. The settings were carried over from notebooks 03 and 05 and fixed before the run |
 
 The reasoning behind the main design choices is in `reports/decisions_log.md`. Results worth remembering are in `reports/findings_log.md`. Every model fit is logged in `reports/experiments.md`.
 
@@ -55,7 +55,7 @@ The reasoning behind the main design choices is in `reports/decisions_log.md`. R
 ```
 notebooks/   numbered analysis notebooks (read in order)
 src/         shared code: data download, evaluation helpers, features, models, the walk-forward pipeline, the trading rule, the secondary analysis, figure style
-data/        raw series, downloaded with src/data.py (only their checksums are in the repository)
+data/        raw series, downloaded with src/data.py (only the snapshot's checksums are in the repository)
 reports/     the writeup, the pre-registration, the findings and decisions logs, the experiment ledger, figures
 ```
 
