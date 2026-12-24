@@ -22,7 +22,7 @@ The full writeup is in [`reports/report.md`](reports/report.md). The protocol an
 | VIX3M | Yahoo Finance | from 2006 | Term-structure slope feature |
 | VVIX | Yahoo Finance | from 2007 | Vol-of-vol feature |
 
-`python src/data.py` downloads the four series. The script never overwrites an existing snapshot: on a machine that already has one, a new pull goes to `data/pulls/<date>/`. The analysis uses a snapshot pulled on 2026-07-25, with values through 2026-07-23 (2026-07-17 for the VIX3M). The files are not in the repository. Their SHA-256 checksums are in `data/raw/SHA256SUMS`. A new download runs to the day it is made, so it has more rows than that snapshot and its files do not match the checksums.
+`python src/data.py` downloads the four series. The analysis uses a snapshot pulled on 2026-07-25, with values through 2026-07-23 (2026-07-17 for the VIX3M). The files are not in the repository. Their SHA-256 checksums are in `data/raw/SHA256SUMS`. On a fresh clone the script rebuilds that snapshot: it stops each series at the date of its last value in the snapshot and then compares each file with its checksum. A file that differs is not the file the analysis used, for example because Yahoo Finance has revised a value since the snapshot was pulled. The script reports it and leaves it in place. The script never overwrites an existing snapshot: on a machine that already has one, a new pull goes to `data/pulls/<date>/` and runs to the day it is made.
 
 ## How the study is set up
 
