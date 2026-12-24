@@ -55,6 +55,7 @@ The reasoning behind the main design choices is in `reports/decisions_log.md`. R
 ```
 notebooks/   numbered analysis notebooks (read in order)
 src/         shared code: data download, evaluation helpers, features, models, the walk-forward pipeline, the trading rule, the secondary analysis, figure style
+             split_counts.py: counts the splits of the boosting trees by feature (decisions log)
 data/        raw series, downloaded with src/data.py (only the snapshot's checksums are in the repository)
 reports/     the writeup, the pre-registration, the findings and decisions logs, the experiment ledger, figures
 ```
