@@ -111,7 +111,7 @@ Three facts about the training set motivate the design.
 | Lasso-HAR | the same with eight windows and a penalty | QLIKE of the 21-day forecast, plus the penalty |
 | Gradient boosting | many small decision trees added together | QLIKE of the 21-day forecast |
 
-All of them learn with the same formula, the one that scores them. What differs is the outcome they learn from. The GARCH models describe daily returns, so they learn one day at a time. With normal shocks their maximum likelihood is QLIKE's formula with one day's squared return in the place of the 21-day variance (notebook 04, Part 3). So I left their fit unchanged when I changed the others to QLIKE. Their equation says how the variance moves from one day to the next, and daily returns show that directly.
+All of them learn with the same formula, the one that scores them. What differs is the outcome they learn from. The GARCH models describe daily returns, so they learn one day at a time. With normal shocks their maximum likelihood is QLIKE's formula with one day's squared shock (the return minus its average) in the place of the 21-day variance (notebook 04, Part 3). So I left their fit unchanged when I changed the others to QLIKE. Their equation says how the variance moves from one day to the next, and daily returns show that directly.
 
 The table is for the forecasts of realized volatility. The models of Section 10 are scored by RMSE and MAE, and they learn by squared error and maximum likelihood.
 

@@ -28,7 +28,7 @@ The evaluation and test periods were not completely new. Before I wrote the rule
 
 **What counts as success.** A model beats a benchmark if its QLIKE is at least 10% lower and the p-value is below 0.05 after the correction for six tests.
 
-**How the models learn.** In the main comparison every model learns with the formula of QLIKE, the measure that scores the forecasts. What differs is the outcome they learn from. HAR-RV, Lasso-HAR, gradient boosting and ARIMA learn from the volatility of the next 21 days. The GARCH models describe daily returns, so they learn one day at a time, by maximum likelihood. With normal shocks that is the same formula with one day's squared return in the place of the 21-day variance.
+**How the models learn.** In the main comparison every model learns with the formula of QLIKE, the measure that scores the forecasts. What differs is the outcome they learn from. HAR-RV, Lasso-HAR, gradient boosting and ARIMA learn from the volatility of the next 21 days. The GARCH models describe daily returns, so they learn one day at a time, by maximum likelihood. With normal shocks that is the same formula with one day's squared shock (the return minus its average) in the place of the 21-day variance. Notebook 04, Part 3 shows why, with a small example.
 
 ## Notebooks
 
