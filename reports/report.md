@@ -77,7 +77,7 @@ The comparison is pre-registered: the rules were written down before the results
 
 If no model meets verdict 1, the trading test runs on the EWMA and the study's verdict is "reject".
 
-**What the sample can show.** A calculation on the training set showed that about 31 separate months can confirm only large gaps: about 30% of the benchmark's QLIKE between two naive forecasts and 57% to 68% in comparisons with the VIX. So a result that is not significant is not read as proof of no difference.
+**What the sample can show.** A calculation on the training set showed that even in one test, before any correction, about 31 separate months can confirm only large gaps: about 30% of the benchmark's QLIKE between two naive forecasts and 57% to 68% in comparisons with the VIX. So a result that is not significant is not read as proof of no difference.
 
 **What had been seen before.** In August and early September 2026, before the protocol was written, the exploratory tests and plots were computed on the full sample, and two static forecasts (ARIMA and EGARCH, each made from a single date) were scored over a period that covers the evaluation and test sets. Two design choices followed from those results: adding the naive benchmarks and adding QLIKE. No model was fit or tuned on those data.
 
@@ -105,13 +105,15 @@ Three facts about the training set motivate the design.
 
 | Model | In one line | How it learns |
 |---|---|---|
-| ARIMA | forecasts volatility from its own past values and past errors | QLIKE, starting from the maximum-likelihood fit |
-| GARCH(1,1), GJR-GARCH, EGARCH | model the variance of daily returns | **maximum likelihood on daily returns, not QLIKE** |
-| HAR-RV | a regression on volatility over the last day, week and month | QLIKE |
-| Lasso-HAR | the same with eight windows and a penalty | QLIKE |
-| Gradient boosting | many small decision trees added together | QLIKE |
+| ARIMA | forecasts volatility from its own past values and past errors | QLIKE of the 21-day forecast, starting from the maximum-likelihood fit |
+| GARCH(1,1), GJR-GARCH, EGARCH | model the variance of daily returns | maximum likelihood on daily returns, which is QLIKE's formula for one day |
+| HAR-RV | a regression on volatility over the last day, week and month | QLIKE of the 21-day forecast |
+| Lasso-HAR | the same with eight windows and a penalty | QLIKE of the 21-day forecast, plus the penalty |
+| Gradient boosting | many small decision trees added together | QLIKE of the 21-day forecast |
 
-The models that are fit to the 21-day outcome learn with QLIKE, the measure that scores them. The GARCH models describe daily returns, so they learn from daily returns. The two are close relatives: maximum likelihood is QLIKE's formula with one day's squared return in the place of the 21-day variance (notebook 04, Part 3). The table is for the forecasts of realized volatility. The models of Section 10 are scored by RMSE and MAE, and they learn by squared error and maximum likelihood.
+All of them learn with the same formula, the one that scores them. What differs is the outcome they learn from. The GARCH models describe daily returns, so they learn one day at a time. With normal shocks their maximum likelihood is QLIKE's formula with one day's squared return in the place of the 21-day variance (notebook 04, Part 3). So I left their fit unchanged when I changed the others to QLIKE. Their equation says how the variance moves from one day to the next, and daily returns show that directly.
+
+The table is for the forecasts of realized volatility. The models of Section 10 are scored by RMSE and MAE, and they learn by squared error and maximum likelihood.
 
 ### 6.1 ARIMA (Notebook 03)
 
@@ -142,7 +144,7 @@ The VIX minus realized volatility is a column of its own because a tree splits o
 **How the settings were chosen.** Each fold trains on earlier data and is scored on later data, with the 21-row gap described above. Two checks guard against fooling myself.
 
 - *Nested tuning.* The settings are chosen again inside each training fold. Choosing them on the rows that are then scored made boosting look up to 16% better than it was.
-- *Purged k-fold.* This is a second way of cutting the data: five blocks, each scored by a model trained on the other four, before and after it. The training rows near the block's edges are removed, to keep the block's returns out of the training labels and features (the purge and the embargo). Under it boosting and HAR-RV were level, while HAR-RV was ahead in the forward-only folds. But here boosting kept settings chosen on the whole training set, which flatters its score. So I do not read this as boosting catching up.
+- *Purged k-fold.* This checks whether the ranking depends on how the data are cut. With folds that only look forward, the early models have little history to train on: the first has 1,354 rows for HAR-RV and 644 for boosting. Here the data are cut into five blocks, and each block is scored by a model trained on the other four, before and after it. The training rows near the block's edges are removed, to keep the block's returns out of the training labels and features (the purge and the embargo). These models also train on later data, so this is only a check, and it chooses nothing. Under it boosting and HAR-RV were level, while HAR-RV was ahead in the forward-only folds. But here boosting kept settings chosen on the whole training set, which flatters its score. So I do not read this as boosting catching up.
 
 **Results on the training set.** Every row is forecast by a model that did not train on it. The VIX had the lowest QLIKE (0.421), ahead of HAR-RV (0.464), Lasso-HAR (0.497), boosting (0.526) and the EWMA (0.592). So none of them beat the VIX in development.
 
@@ -194,7 +196,7 @@ I ran notebook 06 once for the results, from committed code. Two later runs chan
 
 All three models clear the 10% threshold against the EWMA and none passes the test, so **no model meets verdict 1**. None meets verdict 2 or verdict 3. So the study's verdict is **reject**, and the trading test runs on the EWMA.
 
-**Why is a gap of 34% not significant?** EGARCH's advantage over the EWMA has a p-value of 0.020 on its own and 0.12 after the correction for six tests. Its 95% interval, before the correction, is wide: -0.23 to -0.02 in QLIKE units, against a benchmark level of 0.37. The second figure below shows the reason. Until June 2024 every model was level with the EWMA or behind it. The whole advantage was earned around the volatility spike of August 2024 and in the first half of 2025. A gap that rests on two episodes in about 31 separate months is weak evidence.
+**Why is a gap of 34% not significant?** EGARCH's advantage over the EWMA has a p-value of 0.020 on its own and 0.12 after the correction for six tests. Its 95% interval, before the correction, is wide: -0.23 to -0.02 in QLIKE units, against a benchmark level of 0.37. The second figure below shows the reason. Until June 2024 all three were level with the EWMA or behind it. The whole advantage was earned around the volatility spike of August 2024 and in the first half of 2025. A gap that rests on two episodes in about 31 separate months is weak evidence.
 
 ![Forecasts against the target on the evaluation set](figures/06_forecasts_vs_target.png)
 
